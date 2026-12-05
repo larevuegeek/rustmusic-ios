@@ -1,44 +1,66 @@
 import SwiftUI
 
-/// Largeur du mini-lecteur à partir de laquelle le temps s'affiche (grands écrans, iPhone à l'horizontale).
-private let miniTimeMinWidth: CGFloat = 480
+/// Les mesures du mini-lecteur : la pochette posée à `inset` du bord, et les coins de la carte
+/// concentriques à ceux de la pochette (rayon de la pochette + marge), comme sur Android.
+private enum Mini {
+    static let height: CGFloat = 64
+    static let inset: CGFloat = 8
+    static let art: CGFloat = height - 2 * inset
+    static let artRadius: CGFloat = 10
+    static let radius: CGFloat = artRadius + inset
+}
 
-/// Le mini-lecteur, dans l'accessoire de la barre d'onglets (le verre liquide d'iOS 26) : pochette,
-/// titre et « artiste · qualité », le temps (s'il y a la place), lecture avec l'avancée en anneau,
-/// et suivant. Barre d'onglets réduite (`.inline`) : la version compacte, sans sous-titre ni temps.
-/// Le toucher (ouvrir le lecteur) est géré par la coquille. Le corps ne lit que le morceau, la
-/// sortie et la durée : la position n'est lue que par l'anneau et le temps.
+/// Le mini-lecteur, carte flottante au-dessus de la barre d'onglets (le verre d'iOS 26, teinté des
+/// couleurs de la pochette) : pochette, titre et « artiste · qualité », le temps écoulé et la durée,
+/// lecture avec l'avancée en anneau, et suivant. Toucher ou glisser vers le haut ouvre le lecteur
+/// (`onOpen`). Le corps ne lit que le morceau, la sortie et la durée : la position n'est lue que
+/// par l'anneau et le temps.
 struct MiniPlayer: View {
+    var onOpen: () -> Void
     @Environment(Player.self) private var player
-    @Environment(\.tabViewBottomAccessoryPlacement) private var placement
-    /// Assez de place pour le temps : seul le passage du seuil redessine la barre, pas chaque largeur.
-    @State private var roomForTime = false
+    @State private var colors = CoverColors.fallback(seed: "")
 
     var body: some View {
-        let inline = placement == .inline
-        HStack(spacing: 0) {
-            if let track = player.current {
-                Artwork(track.thumbnailPath, seed: track.album ?? track.title, shape: .rounded(inline ? 6 : 8))
-                    .frame(width: inline ? 28 : 36, height: inline ? 28 : 36)
-                    .padding(.leading, inline ? 8 : 6)
-                MiniTitle(track: track, output: player.output, compact: inline)
-                    .padding(.leading, 10)
+        if let track = player.current {
+            let seed = track.album ?? track.title
+            let shape = RoundedRectangle(cornerRadius: Mini.radius, style: .continuous)
+            HStack(spacing: 0) {
+                Artwork(track.thumbnailPath, seed: seed, shape: .rounded(Mini.artRadius))
+                    .frame(width: Mini.art, height: Mini.art)
+                    .padding(.leading, Mini.inset)
+                MiniTitle(track: track, output: player.output)
+                    .padding(.leading, 12)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .id(track.id)
                     .transition(.opacity)
-                // Le temps, si la barre est assez large
-                if !inline, roomForTime, player.duration > 0 {
+                if player.duration > 0 {
                     MiniTime(duration: player.duration)
-                        .padding(.horizontal, 10)
+                        .padding(.leading, 10)
+                        .padding(.trailing, 4)
                 }
-                MiniButtons(compact: inline)
-                    .padding(.trailing, inline ? 4 : 6)
+                MiniButtons()
+                    .padding(.trailing, 6)
             }
+            .frame(height: Mini.height)
+            .contentShape(shape)
+            .glassEffect(.regular.tint(colors.top.opacity(0.55)).interactive(), in: shape)
+            .overlay(
+                shape.strokeBorder(
+                    LinearGradient(colors: [.white.opacity(0.22), .white.opacity(0.04), .white.opacity(0.10)], startPoint: .topLeading, endPoint: .bottomTrailing),
+                    lineWidth: 1
+                )
+            )
+            // Textes en blanc sur le verre sombre, quel que soit le thème (comme Android)
+            .environment(\.colorScheme, .dark)
+            .shadow(color: .black.opacity(0.28), radius: 16, y: 6)
+            .onTapGesture(perform: onOpen)
+            .gesture(DragGesture(minimumDistance: 12).onEnded { if $0.translation.height < -12 { onOpen() } })
+            .artColors(track.thumbnailPath, seed: seed, into: $colors)
+            .animation(.easeInOut(duration: 0.25), value: track.id)
+            .accessibilityElement(children: .contain)
+            .accessibilityAction(named: Text("Ouvrir le lecteur"), onOpen)
+            .accessibilityHint("Ouvrir le lecteur")
         }
-        .animation(.easeInOut(duration: 0.25), value: player.current?.id)
-        .onGeometryChange(for: Bool.self) { $0.size.width >= miniTimeMinWidth } action: { roomForTime = $0 }
-        .accessibilityElement(children: .contain)
-        .accessibilityHint("Ouvrir le lecteur")
     }
 }
 
@@ -46,21 +68,18 @@ struct MiniPlayer: View {
 private struct MiniTitle: View {
     var track: Track
     var output: NetworkDevice?
-    var compact: Bool
     @Environment(\.palette) private var rm
 
     var body: some View {
         VStack(alignment: .leading, spacing: 1) {
             Text(track.title)
-                .font(.rm(.text, size: compact ? 13 : 14, weight: .bold, relativeTo: .subheadline))
-                .foregroundStyle(rm.label)
+                .font(.rm(.text, size: 14, weight: .bold, relativeTo: .subheadline))
+                .foregroundStyle(.white)
                 .lineLimit(1)
-            if !compact {
-                Text(subtitle)
-                    .font(.rm(.bodySmall))
-                    .foregroundStyle(rm.label.opacity(0.68))
-                    .lineLimit(1)
-            }
+            Text(subtitle)
+                .font(.rm(.bodySmall))
+                .foregroundStyle(.white.opacity(0.68))
+                .lineLimit(1)
         }
     }
 
@@ -88,45 +107,42 @@ private struct MiniTitle: View {
 private struct MiniTime: View {
     var duration: Double
     @Environment(Player.self) private var player
-    @Environment(\.palette) private var rm
 
     var body: some View {
         HStack(spacing: 0) {
-            Text(formatTime(player.clock.position)).foregroundStyle(rm.label.opacity(0.92))
-            Text(" / " + formatTime(duration)).foregroundStyle(rm.label.opacity(0.45))
+            Text(formatTime(player.clock.position)).foregroundStyle(.white.opacity(0.92))
+            Text(" / " + formatTime(duration)).foregroundStyle(.white.opacity(0.45))
         }
         .font(.rm(.mono, size: 12, weight: .medium, relativeTo: .caption))
         .monospacedDigit()
         .lineLimit(1)
         .fixedSize()
+        .accessibilityElement(children: .combine)
     }
 }
 
 /// Lecture (l'avancée du morceau en anneau d'accent autour) et suivant.
 private struct MiniButtons: View {
-    var compact: Bool
     @Environment(Player.self) private var player
-    @Environment(\.palette) private var rm
 
     var body: some View {
         let playing = player.isPlaying
-        HStack(spacing: compact ? 0 : 2) {
+        HStack(spacing: 2) {
             Button { player.togglePlay() } label: {
                 ZStack {
                     MiniRing(duration: player.duration)
-                    PlayPauseGlyph(playing: playing, buffering: player.isBuffering, iconSize: compact ? 14 : 16, ink: rm.label)
+                    PlayPauseGlyph(playing: playing, buffering: player.isBuffering, iconSize: 16, ink: .white)
                 }
-                .frame(width: compact ? 32 : 38, height: compact ? 32 : 38)
+                .frame(width: 40, height: 40)
                 .contentShape(.circle)
             }
             .buttonStyle(PressableStyle(scale: 0.88))
             .accessibilityLabel(playLabel(playing))
 
             Button { player.next() } label: {
-                Image(systemName: "forward.fill")
-                    .font(.system(size: compact ? 16 : 19, weight: .semibold))
-                    .foregroundStyle(rm.label.opacity(player.hasNext ? 1 : 0.35))
-                    .frame(width: compact ? 32 : 38, height: compact ? 32 : 38)
+                TrackSkipGlyph(forward: true, size: 17)
+                    .foregroundStyle(.white.opacity(player.hasNext ? 1 : 0.35))
+                    .frame(width: 40, height: 40)
                     .contentShape(.rect)
             }
             .buttonStyle(PressableStyle(scale: 0.85))
@@ -144,6 +160,6 @@ private struct MiniRing: View {
 
     var body: some View {
         let fraction = progressFraction(player.clock.position, of: duration)
-        ProgressRing(fraction: fraction, color: rm.accent, trackColor: rm.label.opacity(0.14), lineWidth: 2.5)
+        ProgressRing(fraction: fraction, color: rm.accent, trackColor: .white.opacity(0.16), lineWidth: 2.5)
     }
 }

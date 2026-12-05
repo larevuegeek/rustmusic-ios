@@ -97,7 +97,8 @@ struct PlayPauseGlyph: View {
     }
 }
 
-/// Aléatoire, précédent, lecture, suivant, répéter.
+/// Aléatoire, −10 s, précédent, lecture, suivant, +10 s, répéter : sept commandes sur une ligne,
+/// des plus discrètes (les modes, aux bouts) à la plus marquée (la lecture, au centre).
 struct PlayerControlsRow: View {
     @Environment(Player.self) private var player
     @Environment(\.palette) private var rm
@@ -105,28 +106,48 @@ struct PlayerControlsRow: View {
     var body: some View {
         let accent = rm.accentText
         let playing = player.isPlaying
-        HStack {
+        let seekable = player.duration > 0
+        HStack(spacing: 0) {
             ModeButton(
                 icon: "shuffle",
                 label: player.shuffle ? String(localized: "Désactiver la lecture aléatoire") : String(localized: "Lecture aléatoire"),
                 active: player.shuffle, accent: accent
             ) { player.toggleShuffle() }
             Spacer(minLength: 0)
-            ControlButton(icon: "backward.fill", label: String(localized: "Précédent", comment: "Bouton : morceau précédent")) { player.previous() }
-            Spacer(minLength: 0)
-            // Lecture : disque clair, icône sombre
-            Button { player.togglePlay() } label: {
-                PlayPauseGlyph(playing: playing, buffering: player.isBuffering, iconSize: 34)
-                    .frame(width: 76, height: 76)
-                    .background(onPlayer, in: .circle)
-                    .shadow(color: .black.opacity(0.35), radius: 10, y: 5)
+            ControlButton(frame: 44, label: String(localized: "Reculer de 10 secondes"), enabled: seekable) {
+                player.seek(by: -10)
+            } glyph: {
+                Image(systemName: "gobackward.10").font(.system(size: 20, weight: .semibold))
             }
-            .buttonStyle(PressableStyle(scale: 0.9))
+            Spacer(minLength: 0)
+            ControlButton(frame: 48, label: String(localized: "Précédent", comment: "Bouton : morceau précédent")) {
+                player.previous()
+            } glyph: {
+                TrackSkipGlyph(forward: false, size: 20)
+            }
+            Spacer(minLength: 0)
+            // Lecture : un disque blanc plein, icône sombre
+            Button { player.togglePlay() } label: {
+                PlayPauseGlyph(playing: playing, buffering: player.isBuffering, iconSize: 25)
+                    .frame(width: 66, height: 66)
+                    .background(onPlayer, in: .circle)
+                    .shadow(color: .black.opacity(0.25), radius: 12, y: 4)
+                    .contentShape(.circle)
+            }
+            .buttonStyle(PressableStyle(scale: 0.9, dim: 1))
             .accessibilityLabel(playLabel(playing))
             .sensoryFeedback(.impact(weight: .light), trigger: playing)
             Spacer(minLength: 0)
-            ControlButton(icon: "forward.fill", label: String(localized: "Suivant", comment: "Bouton : morceau suivant"), enabled: player.hasNext) {
+            ControlButton(frame: 48, label: String(localized: "Suivant", comment: "Bouton : morceau suivant"), enabled: player.hasNext) {
                 player.next()
+            } glyph: {
+                TrackSkipGlyph(forward: true, size: 20)
+            }
+            Spacer(minLength: 0)
+            ControlButton(frame: 44, label: String(localized: "Avancer de 10 secondes"), enabled: seekable) {
+                player.seek(by: 10)
+            } glyph: {
+                Image(systemName: "goforward.10").font(.system(size: 20, weight: .semibold))
             }
             Spacer(minLength: 0)
             ModeButton(
@@ -135,7 +156,7 @@ struct PlayerControlsRow: View {
                 active: player.repeatMode != .off, accent: accent
             ) { player.cycleRepeat() }
         }
-        .padding(.vertical, 4)
+        .padding(.vertical, 6)
     }
 }
 
@@ -160,38 +181,70 @@ private struct ModeButton: View {
         Button(action: action) {
             VStack(spacing: 3) {
                 Image(systemName: icon)
-                    .font(.system(size: 20, weight: .semibold))
-                    .foregroundStyle(active ? accent : onPlayer.opacity(0.65))
+                    .font(.system(size: 16, weight: .semibold))
+                    .foregroundStyle(active ? accent : onPlayer.opacity(0.6))
                     .contentTransition(.symbolEffect(.replace))
                 Circle().fill(active ? accent : .clear).frame(width: 4, height: 4)
             }
-            .frame(width: 48, height: 48)
+            .frame(width: 38, height: 44)
             .contentShape(.circle)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(HaloStyle())
         .accessibilityLabel(label)
         .accessibilityAddTraits(active ? .isSelected : [])
         .sensoryFeedback(.selection, trigger: active)
     }
 }
 
-/// Précédent / suivant : grande icône qui se tasse sous le doigt, estompée quand inactive.
-private struct ControlButton: View {
-    var icon: String
+/// Précédent / suivant / sauts de 10 s : un glyphe sans fond (dans un rond de `frame`), un halo
+/// sous le doigt, estompé quand inactif.
+private struct ControlButton<Glyph: View>: View {
+    var frame: CGFloat
     var label: String
     var enabled = true
     var action: () -> Void
+    @ViewBuilder var glyph: Glyph
 
     var body: some View {
         Button(action: action) {
-            Image(systemName: icon)
-                .font(.system(size: 34, weight: .semibold))
+            glyph
                 .foregroundStyle(onPlayer.opacity(enabled ? 1 : 0.35))
-                .frame(width: 60, height: 60)
+                .frame(width: frame, height: frame)
                 .contentShape(.circle)
         }
-        .buttonStyle(PressableStyle(scale: 0.82))
+        .buttonStyle(HaloStyle())
         .disabled(!enabled)
         .accessibilityLabel(label)
+    }
+}
+
+/// Morceau suivant (ou précédent, `forward` faux) : le triangle plein et arrondi de la lecture, et
+/// une barre fine (celle de `forward.end` ; le symbole plein du système a une barre épaisse).
+struct TrackSkipGlyph: View {
+    var forward: Bool
+    var size: CGFloat
+
+    var body: some View {
+        HStack(spacing: size * 0.08) {
+            Image(systemName: "play.fill").font(.system(size: size, weight: .medium))
+            Capsule().frame(width: size * 0.12, height: size * 0.86)
+        }
+        .scaleEffect(x: forward ? 1 : -1)
+    }
+}
+
+/// Les commandes sans fond du lecteur : sous le doigt, l'icône se tasse et un halo clair apparaît
+/// derrière elle (le disque de la taille du bouton).
+struct HaloStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        let pressed = configuration.isPressed
+        configuration.label
+            .scaleEffect(pressed ? 0.86 : 1)
+            .background {
+                Circle()
+                    .fill(onPlayer.opacity(pressed ? 0.14 : 0))
+                    .scaleEffect(pressed ? 1 : 0.6)
+            }
+            .animation(pressed ? .easeOut(duration: 0.08) : .spring(duration: 0.35), value: pressed)
     }
 }

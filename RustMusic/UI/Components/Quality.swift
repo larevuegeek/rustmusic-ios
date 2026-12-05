@@ -139,20 +139,32 @@ struct FormatTag: View {
     init(_ track: Track) { self.track = track }
 
     var body: some View {
-        if let format = track.formatName {
+        if let text = track.formatTagText {
             let q = track.quality
-            if q?.hiRes == true && q?.label == "DSD" {
-                FlatTag("DSD", foreground: rm.gold, background: rm.goldBg)
-            } else if q?.hiRes == true {
-                let parts = [track.bitsPerSample.flatMap { $0 > 1 ? "\($0)" : nil }, formatKhz(track.sampleRate)].compactMap { $0 }
-                FlatTag(parts.isEmpty ? "HI-RES" : parts.joined(separator: "/"), foreground: rm.gold, background: rm.goldBg)
+            if q?.hiRes == true {
+                FlatTag(text, foreground: rm.gold, background: rm.goldBg)
             } else if q?.lossless == true {
-                FlatTag(format, foreground: rm.lossless, background: rm.losslessBg)
+                FlatTag(text, foreground: rm.lossless, background: rm.losslessBg)
             } else {
-                FlatTag([format, kbps(track.bitrate).map(String.init)].compactMap { $0 }.joined(separator: " "),
-                        foreground: rm.secondary, background: rm.label.opacity(0.07))
+                FlatTag(text, foreground: rm.secondary, background: rm.label.opacity(0.07))
             }
         }
+    }
+}
+
+extension Track {
+    /// Le texte de l'étiquette de format : « DSD », « 24/96 » (Hi-Res), « FLAC » (sans perte),
+    /// « MP3 320 » (format et débit) ; nil sans format connu.
+    var formatTagText: String? {
+        guard let format = formatName else { return nil }
+        let q = quality
+        if q?.hiRes == true && q?.label == "DSD" { return "DSD" }
+        if q?.hiRes == true {
+            let parts = [bitsPerSample.flatMap { $0 > 1 ? "\($0)" : nil }, formatKhz(sampleRate)].compactMap { $0 }
+            return parts.isEmpty ? "HI-RES" : parts.joined(separator: "/")
+        }
+        if q?.lossless == true { return format }
+        return [format, kbps(bitrate).map(String.init)].compactMap { $0 }.joined(separator: " ")
     }
 }
 

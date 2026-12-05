@@ -61,54 +61,6 @@ nonisolated enum SleepTimes {
     static func clamp(_ minutes: Int) -> Int { min(max(minutes, customRange.lowerBound), customRange.upperBound) }
 }
 
-/// Bouton de la minuterie, dans la barre du lecteur : une lune en verre. Quand la minuterie
-/// tourne, un anneau d'accent se vide avec le temps et le temps restant s'affiche au centre
-/// (la lune d'accent pour « Fin du morceau »). Même taille que les autres boutons : le titre ne bouge pas.
-struct SleepButton: View {
-    var action: () -> Void
-    @Environment(Player.self) private var player
-    @Environment(\.palette) private var rm
-
-    var body: some View {
-        switch player.sleep {
-        case nil:
-            GlassCircle("moon.zzz.fill", label: String(localized: "Minuterie"), iconSize: 17, action: action)
-        case .endOfTrack:
-            ring(fraction: 1) {
-                Image(systemName: "moon.fill")
-                    .font(.system(size: 16, weight: .semibold))
-                    .foregroundStyle(rm.accent)
-            }
-            .accessibilityLabel("Minuterie : fin du morceau")
-        case .at(let endsAt, let total):
-            TimelineView(.periodic(from: .now, by: 1)) { context in
-                let left = max(0, endsAt.timeIntervalSince(context.date))
-                ring(fraction: total > 0 ? left / total : 0) {
-                    Text(SleepTimes.short(left))
-                        .font(.rm(.mono, size: 11, weight: .medium, relativeTo: .caption2))
-                        .tracking(-0.3)
-                        .foregroundStyle(onPlayer)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.7)
-                }
-                .animation(.linear(duration: 1), value: left)
-            }
-            .accessibilityLabel("Minuterie")
-        }
-    }
-
-    private func ring<Content: View>(fraction: Double, @ViewBuilder content: () -> Content) -> some View {
-        Button(action: action) {
-            content()
-                .frame(width: 42, height: 42)
-                .background(ProgressRing(fraction: fraction, color: rm.accent, trackColor: rm.accent.opacity(0.18), inset: 2))
-                .contentShape(.circle)
-        }
-        .buttonStyle(.plain)
-        .glassEffect(.regular.interactive(), in: .circle)
-    }
-}
-
 /// Choix de la minuterie : une durée (le son baisse doucement à la fin), ou la fin du morceau.
 struct SleepTimerSheet: View {
     @Environment(Player.self) private var player
@@ -146,115 +98,236 @@ struct SleepTimerSheet: View {
         nav.show(message)
     }
 
+    /// En-tête, minuterie en cours, durées en tuiles, puis « Fin du morceau » et « Personnalisée ».
     private var choices: some View {
         let timer = player.sleep
-        return VStack(alignment: .leading, spacing: 0) {
-            TimelineView(.periodic(from: .now, by: 1)) { context in
+        return VStack(spacing: 16) {
+            HStack(spacing: 14) {
+                Image(systemName: "moon.zzz.fill")
+                    .font(.system(size: 20, weight: .semibold))
+                    .foregroundStyle(rm.accentText)
+                    .frame(width: 46, height: 46)
+                    .background(rm.accent.opacity(0.16), in: .circle)
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Minuterie").rmStyle(.titleMedium)
-                    Text(status(timer, now: context.date))
-                        .rmStyle(.bodySmall)
-                        .foregroundStyle(timer != nil ? rm.accentText : rm.secondary)
+                    if timer == nil {
+                        Text("La musique s'arrête doucement à l'heure choisie.")
+                            .rmStyle(.bodySmall)
+                            .foregroundStyle(rm.secondary)
+                    }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(20)
             }
 
             if let timer {
-                Grouped {
-                    if case .at = timer {
-                        MenuRow(String(localized: "Ajouter 5 minutes"), icon: "goforward.5") { player.extendSleep(minutes: 5) }
-                        Separator(start: 52)
-                    }
-                    MenuRow(String(localized: "Désactiver", comment: "Arrêter la minuterie"), icon: "xmark", tint: rm.danger) {
-                        player.cancelSleep()
-                        close(String(localized: "Minuterie désactivée"))
-                    }
+                ActiveSleep(timer: timer) {
+                    player.extendSleep(minutes: 5)
+                } onCancel: {
+                    player.cancelSleep()
+                    close(String(localized: "Minuterie désactivée"))
                 }
-                .padding(.bottom, 12)
+                .transition(.opacity.combined(with: .scale(scale: 0.96)))
             }
 
-            Grouped {
-                // L'heure d'arrêt de chaque durée suit l'horloge tant que la feuille est ouverte
-                TimelineView(.everyMinute) { context in
-                    VStack(spacing: 0) {
-                        ForEach(Array(SleepTimes.presets.enumerated()), id: \.element) { i, min in
-                            if i > 0 { Separator(start: 16) }
-                            SleepChoice(text: SleepTimes.presetLabel(min), until: SleepTimes.until(min, from: context.date)) {
+            // L'heure d'arrêt de chaque durée suit l'horloge tant que la feuille est ouverte
+            TimelineView(.everyMinute) { context in
+                VStack(spacing: 10) {
+                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 3), spacing: 10) {
+                        ForEach(SleepTimes.presets, id: \.self) { min in
+                            SleepTile(accessibility: SleepTimes.presetLabel(min), detail: String(localized: "jusqu'à \(SleepTimes.until(min, from: context.date))")) {
+                                DurationText(minutes: min, size: 28)
+                            } action: {
                                 player.sleepIn(minutes: min)
                                 close(stopsIn(min))
                             }
                         }
                     }
-                }
-                Separator(start: 16)
-                SleepChoice(
-                    text: String(localized: "Fin du morceau", comment: "Minuterie : s'arrêter à la fin du morceau"),
-                    until: nil, selected: timer == .endOfTrack
-                ) {
-                    player.sleepAtEndOfTrack()
-                    close(String(localized: "Arrêt à la fin du morceau"))
-                }
-                Separator(start: 16)
-                Button { custom = true } label: {
-                    HStack(spacing: 6) {
-                        Text("Personnalisée").rmStyle(.bodyLarge).frame(maxWidth: .infinity, alignment: .leading)
-                        Text(SleepTimes.label(store.session.sleepCustomMin)).rmStyle(.bodyMedium).foregroundStyle(rm.secondary)
-                        DisclosureChevron(color: rm.secondary)
+                    HStack(spacing: 10) {
+                        let end = timer == .endOfTrack
+                        SleepTile(
+                            accessibility: String(localized: "Fin du morceau", comment: "Minuterie : s'arrêter à la fin du morceau"),
+                            detail: trackEnd(context.date),
+                            icon: end ? "checkmark.circle.fill" : "music.note",
+                            selected: end
+                        ) {
+                            Text("Fin du morceau", comment: "Minuterie : s'arrêter à la fin du morceau")
+                                .font(.rm(.text, size: 15, weight: .semibold, relativeTo: .subheadline))
+                        } action: {
+                            player.sleepAtEndOfTrack()
+                            close(String(localized: "Arrêt à la fin du morceau"))
+                        }
+                        SleepTile(
+                            accessibility: String(localized: "Personnalisée"),
+                            detail: SleepTimes.label(store.session.sleepCustomMin),
+                            icon: "slider.horizontal.3"
+                        ) {
+                            Text("Personnalisée")
+                                .font(.rm(.text, size: 15, weight: .semibold, relativeTo: .subheadline))
+                        } action: {
+                            custom = true
+                        }
                     }
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 14)
-                    .contentShape(.rect)
                 }
-                .buttonStyle(RowPressStyle())
             }
         }
+        .padding(.horizontal, 20)
+        .padding(.top, 8)
+        .animation(.snappy, value: timer)
     }
 
-    private func status(_ timer: SleepTimer?, now: Date) -> String {
-        switch timer {
-        case .at(let endsAt, _):
-            let left = max(0, endsAt.timeIntervalSince(now))
-            let at = endsAt.formatted(date: .omitted, time: .shortened)
-            return String(
-                localized: "Arrêt dans \(SleepTimes.clock(left)), à \(at)",
-                comment: "Minuterie en cours : le temps restant (« 4:59 »), puis l'heure d'arrêt"
-            )
-        case .endOfTrack:
-            return String(localized: "Arrêt à la fin du morceau")
-        case nil:
-            return String(localized: "La musique s'arrête doucement à l'heure choisie.")
-        }
+    /// L'heure de fin du morceau en cours (« jusqu'à 17:16 »), s'il a une durée.
+    private func trackEnd(_ now: Date) -> String? {
+        guard player.duration > 0 else { return nil }
+        let at = now.addingTimeInterval(max(0, player.duration - player.clock.position))
+        return String(localized: "jusqu'à \(at.formatted(date: .omitted, time: .shortened))")
     }
 }
 
-/// Une durée proposée, avec son heure d'arrêt (« jusqu'à 23:15 »).
-private struct SleepChoice: View {
-    var text: String
-    var until: String?
+/// La minuterie en cours : un anneau qui se vide, le temps restant en grand, l'heure d'arrêt,
+/// puis « + 5 min » (minuterie à durée) et « Désactiver ».
+private struct ActiveSleep: View {
+    var timer: SleepTimer
+    var onExtend: () -> Void
+    var onCancel: () -> Void
+    @Environment(Player.self) private var player
+    @Environment(\.palette) private var rm
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: 22, style: .continuous)
+        VStack(spacing: 14) {
+            TimelineView(.periodic(from: .now, by: 1)) { context in
+                let (left, fraction, caption) = state(context.date)
+                HStack(spacing: 16) {
+                    ZStack {
+                        ProgressRing(fraction: fraction, color: rm.accent, trackColor: rm.label.opacity(0.1), lineWidth: 5)
+                        Image(systemName: timer == .endOfTrack ? "music.note" : "moon.fill")
+                            .font(.system(size: 18, weight: .semibold))
+                            .foregroundStyle(rm.accentText)
+                    }
+                    .frame(width: 62, height: 62)
+                    .animation(.linear(duration: 1), value: fraction)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(SleepTimes.clock(left))
+                            .font(.rm(.text, size: 38, weight: .semibold, relativeTo: .largeTitle))
+                            .monospacedDigit()
+                            .foregroundStyle(rm.label)
+                            .contentTransition(.numericText(countsDown: true))
+                        Text(caption)
+                            .rmStyle(.bodySmall)
+                            .foregroundStyle(rm.secondary)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .accessibilityElement(children: .combine)
+            }
+            HStack(spacing: 10) {
+                if case .at = timer {
+                    pill(SleepTimes.label(5), icon: "plus", tint: rm.label, label: String(localized: "Ajouter 5 minutes"), action: onExtend)
+                }
+                pill(String(localized: "Désactiver", comment: "Arrêter la minuterie"), icon: "xmark", tint: rm.danger, label: nil, action: onCancel)
+            }
+        }
+        .padding(16)
+        .background(rm.accent.opacity(0.1), in: shape)
+        .overlay(shape.strokeBorder(rm.accent.opacity(0.28), lineWidth: 1))
+    }
+
+    /// Temps restant, part restante (pour l'anneau) et légende.
+    private func state(_ now: Date) -> (TimeInterval, Double, String) {
+        switch timer {
+        case .at(let endsAt, let total):
+            let left = max(0, endsAt.timeIntervalSince(now))
+            let at = endsAt.formatted(date: .omitted, time: .shortened)
+            return (left, total > 0 ? left / total : 0, String(localized: "jusqu'à \(at)"))
+        case .endOfTrack:
+            let d = player.duration
+            let left = max(0, d - player.clock.position)
+            return (left, d > 0 ? left / d : 0, String(localized: "Arrêt à la fin du morceau"))
+        }
+    }
+
+    private func pill(_ text: String, icon: String, tint: Color, label: String?, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(spacing: 6) {
+                Image(systemName: icon).font(.system(size: 13, weight: .bold))
+                Text(text).font(.rm(.text, size: 15, weight: .semibold, relativeTo: .subheadline))
+            }
+            .foregroundStyle(tint)
+            .frame(maxWidth: .infinity)
+            .frame(height: 44)
+            .background(tint.opacity(0.12), in: .capsule)
+            .contentShape(.capsule)
+        }
+        .buttonStyle(PressableStyle(scale: 0.96))
+        .accessibilityLabel(label ?? text)
+    }
+}
+
+/// « 15 min », « 1 h 30 » : les chiffres en grand, les unités en petit.
+private struct DurationText: View {
+    var minutes: Int
+    var size: CGFloat
+    @Environment(\.palette) private var rm
+
+    var body: some View {
+        var text = AttributedString()
+        for part in SleepTimes.label(minutes).split(separator: " ") {
+            var piece = AttributedString(String(part))
+            let digits = part.allSatisfy(\.isNumber)
+            piece.font = digits
+                ? .rm(.text, size: size, weight: .semibold, relativeTo: .title)
+                : .rm(.text, size: size * 0.5, weight: .semibold, relativeTo: .footnote)
+            piece.foregroundColor = digits ? rm.label : rm.secondary
+            if !text.characters.isEmpty { text += AttributedString(" ") }
+            text += piece
+        }
+        return Text(text).lineLimit(1).minimumScaleFactor(0.7)
+    }
+}
+
+/// Une tuile de la minuterie : son contenu en haut (durée, ou icône et titre), le détail
+/// (« jusqu'à 23:15 ») dessous. `selected` : la minuterie en cours, en accent.
+private struct SleepTile<Content: View>: View {
+    var accessibility: String
+    var detail: String?
+    var icon: String? = nil
     var selected = false
+    @ViewBuilder var content: Content
     var action: () -> Void
     @Environment(\.palette) private var rm
 
     var body: some View {
+        let shape = RoundedRectangle(cornerRadius: 18, style: .continuous)
         Button(action: action) {
-            HStack {
-                Text(text).rmStyle(.bodyLarge).frame(maxWidth: .infinity, alignment: .leading)
-                if let until {
-                    Text("jusqu'à \(until)").rmStyle(.bodyMedium).foregroundStyle(rm.secondary)
+            VStack(alignment: .leading, spacing: 4) {
+                if let icon {
+                    Image(systemName: icon)
+                        .font(.system(size: 17, weight: .semibold))
+                        .foregroundStyle(rm.accentText)
+                        .frame(height: 24)
+                        .contentTransition(.symbolEffect(.replace))
                 }
-                if selected {
-                    Image(systemName: "checkmark")
-                        .font(.system(size: 15, weight: .semibold))
-                        .foregroundStyle(rm.accent)
+                content.foregroundStyle(rm.label)
+                if let detail {
+                    Text(detail)
+                        .font(.rm(.text, size: 12, weight: .medium, relativeTo: .caption))
+                        .foregroundStyle(selected ? rm.accentText : rm.secondary)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
                 }
             }
-            .padding(.horizontal, 16)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 14)
             .padding(.vertical, 14)
-            .contentShape(.rect)
+            .background(selected ? rm.accent.opacity(0.14) : rm.label.opacity(0.06), in: shape)
+            .overlay(shape.strokeBorder(selected ? rm.accent.opacity(0.5) : rm.label.opacity(0.08), lineWidth: 1))
+            .contentShape(shape)
         }
-        .buttonStyle(RowPressStyle())
-        .accessibilityAddTraits(selected ? .isSelected : [])
+        .buttonStyle(PressableStyle(scale: 0.95))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(accessibility)
+        .accessibilityValue(detail ?? "")
+        .accessibilityAddTraits(selected ? [.isButton, .isSelected] : .isButton)
     }
 }
 

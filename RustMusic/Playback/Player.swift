@@ -176,6 +176,13 @@ final class Player {
         command { await $0.seek(to: seconds) }
     }
 
+    /// Avancer (ou reculer, `seconds` négatif) dans le morceau, sans sortir de ses bornes. Durée
+    /// inconnue (flux) : rien.
+    func seek(by seconds: Double) {
+        guard duration > 0 else { return }
+        seek(to: min(max(clock.position + seconds, 0), duration))
+    }
+
     /// Sauter à l'élément `index` de la file.
     func skip(to index: Int) {
         command { await $0.skip(to: index) }

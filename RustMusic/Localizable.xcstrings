@@ -5080,6 +5080,35 @@
         }
       }
     },
+    "Avancer de 10 secondes": {
+      "comment": "Bouton du lecteur : avancer de 10 secondes dans le morceau",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skip forward 10 seconds"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Avanzar 10 segundos"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "10 Sekunden vor"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Avanti di 10 secondi"
+          }
+        }
+      }
+    },
     "Avec les titres aimés": {
       "localizations": {
         "en": {
@@ -6521,6 +6550,35 @@
           "stringUnit": {
             "state": "translated",
             "value": "Incolla il token del tuo account: listenbrainz.org, menu del tuo profilo, «Settings»."
+          }
+        }
+      }
+    },
+    "Commence à %@": {
+      "comment": "File d'attente : l'heure à laquelle le prochain morceau commencera",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Starts at %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Empieza a las %@"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beginnt um %@"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inizia alle %@"
           }
         }
       }
@@ -8119,6 +8177,35 @@
         }
       }
     },
+    "Ensuite": {
+      "comment": "File d'attente : le morceau qui suit, puis les autres",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Up next"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A continuación"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Als Nächstes"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Subito dopo"
+          }
+        }
+      }
+    },
     "Erreur du serveur (%lld)": {
       "comment": "Le code d'erreur HTTP",
       "localizations": {
@@ -8426,6 +8513,35 @@
           "stringUnit": {
             "state": "translated",
             "value": "Coda"
+          }
+        }
+      }
+    },
+    "Fin de la file": {
+      "comment": "Carte « À suivre » du lecteur : aucun morceau après celui-ci",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "End of queue"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fin de la cola"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ende der Warteschlange"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fine della coda"
           }
         }
       }
@@ -14813,6 +14929,35 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ricerca…"
+          }
+        }
+      }
+    },
+    "Reculer de 10 secondes": {
+      "comment": "Bouton du lecteur : reculer de 10 secondes dans le morceau",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skip back 10 seconds"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Retroceder 10 segundos"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "10 Sekunden zurück"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Indietro di 10 secondi"
           }
         }
       }

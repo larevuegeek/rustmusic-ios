@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// La coquille de l'app connectée : les onglets (barre Liquid Glass d'iOS 26), une pile de
-/// navigation par onglet, le mini-lecteur en accessoire de la barre, le lecteur plein écran,
+/// navigation par onglet, le mini-lecteur flottant au-dessus de la barre, le lecteur plein écran,
 /// le menu d'un morceau et les messages brefs.
 struct MainScaffold: View {
     @Environment(AppContainer.self) private var app
@@ -23,15 +23,18 @@ struct MainScaffold: View {
                         root(tab)
                             .navigationDestination(for: Route.self) { destination($0) }
                     }
+                    // Le mini-lecteur flotte au-dessus de la barre d'onglets, dans chaque onglet ;
+                    // seul celui de l'onglet ouvert sert de départ au zoom du lecteur
+                    .safeAreaBar(edge: .bottom) {
+                        MiniPlayer { nav.playerOpen = true }
+                            .matchedTransitionSource(id: tab == nav.tab ? "player" : "player-\(tab.rawValue)", in: playerZoom)
+                            // Aligné sur les bords de la barre d'onglets de l'iPhone
+                            .padding(.horizontal, 21)
+                            .padding(.bottom, 8)
+                            .animation(.spring(duration: 0.35), value: player.current == nil)
+                    }
                 }
             }
-        }
-        .tabBarMinimizeBehavior(.onScrollDown)
-        .tabViewBottomAccessory(isEnabled: player.current != nil) {
-            MiniPlayer()
-                .matchedTransitionSource(id: "player", in: playerZoom)
-                .contentShape(Rectangle())
-                .onTapGesture { nav.playerOpen = true }
         }
         .fullScreenCover(isPresented: $nav.playerOpen) {
             NowPlayingScreen()
@@ -147,7 +150,7 @@ struct ToastHost: View {
     /// Le temps d'affichage d'un message.
     private static let lifetime: Duration = .seconds(3)
     /// Marge sous le bandeau : au-dessus de la barre d'onglets et du mini-lecteur.
-    private static let bottomClearance: CGFloat = 120
+    private static let bottomClearance: CGFloat = 150
 
     var body: some View {
         Group {

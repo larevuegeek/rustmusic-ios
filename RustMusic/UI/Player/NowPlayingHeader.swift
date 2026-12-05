@@ -4,12 +4,11 @@ import SwiftUI
 // réduit au-dessus d'un panneau. Des vues à part : glisser le lecteur pour le fermer ne les
 // redessine pas à chaque image.
 
-/// Fermer, « Écouter sur… », l'album du morceau, minuterie, menu du morceau : boutons ronds en verre.
+/// Fermer, l'album du morceau, menu du morceau : boutons ronds en verre de part et d'autre du titre
+/// (la sortie audio et la minuterie sont en bas, avec les panneaux).
 struct PlayerTopBar: View {
     var track: Track
     var onClose: () -> Void
-    var onOutput: () -> Void
-    var onSleep: () -> Void
     var onMenu: () -> Void
     @Environment(Player.self) private var player
     @Environment(Navigator.self) private var nav
@@ -17,12 +16,8 @@ struct PlayerTopBar: View {
 
     var body: some View {
         let output = player.output
-        let remote = output != nil
         HStack(spacing: 0) {
             GlassCircle("chevron.down", label: String(localized: "Fermer le lecteur"), iconSize: 19, action: onClose)
-            // « Écouter sur… » à gauche, face à la lune à droite : le titre reste centré
-            GlassCircle(outputIcon(remote), label: String(localized: "Écouter sur…"), iconSize: 17, tint: remote ? rm.accentText : onPlayer, action: onOutput)
-                .padding(.leading, 8)
             Button { nav.openAlbum(of: track) } label: {
                 VStack(spacing: 2) {
                     Overline(
@@ -42,9 +37,7 @@ struct PlayerTopBar: View {
             .buttonStyle(PressableStyle())
             .disabled(track.albumId == nil)
             .padding(.horizontal, 10)
-            SleepButton(action: onSleep)
             GlassCircle(Glyphs.more, label: String(localized: "Plus d'actions"), iconSize: 18, action: onMenu)
-                .padding(.leading, 8)
         }
         .frame(height: 60)
     }

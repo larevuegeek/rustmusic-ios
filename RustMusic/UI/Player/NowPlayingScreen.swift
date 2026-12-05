@@ -79,10 +79,12 @@ private struct NowPlayingContent: View {
                 .frame(width: geo.size.width, height: geo.size.height)
             }
             .background { PlayerBackdrop(track: track, colors: colors) }
+            // Les coins s'arrondissent pendant le glissement ; le masque déborde des zones sûres,
+            // sinon il couperait le fond en bandes noires en haut et en bas de l'écran
+            .mask { RoundedRectangle(cornerRadius: min(drag / 4, 40), style: .continuous).ignoresSafeArea() }
             .overlay(alignment: .bottom) { ToastHost(toast: $nav.toast) }
             .offset(y: drag)
             .scaleEffect(1 - min(drag / (closeThreshold * 3), 0.08))
-            .clipShape(.rect(cornerRadius: min(drag / 4, 40), style: .continuous))
             .artColors(track.thumbnailPath, seed: track.album ?? track.title, into: $colors)
             .sheet(isPresented: $sleepMenu) { SleepTimerSheet() }
             .outputPicker(isPresented: $outputMenu)
@@ -124,14 +126,19 @@ private struct NowPlayingContent: View {
                 .animation(.easeInOut(duration: 0.25), value: panel)
 
                 PlayerScrubber()
-                PlayerControlsRow().padding(.top, 4)
+                PlayerControlsRow().padding(.top, 16)
                 // Sur un appareil du réseau, les touches de l'iPhone n'y changent rien : sa réglette ici
                 if player.output != nil {
                     VolumeControl(remote: true, width: 220).padding(.top, 6)
                 }
-                PanelBar(panel: panel) { p in panel = panel == p ? .artwork : p }
-                    .padding(.top, 16)
-                    .padding(.bottom, 8)
+                UpNextCard(open: panel == .queue) { toggle(.queue) }
+                    .padding(.top, 14)
+                PlayerActionsRow(
+                    lyricsOpen: panel == .lyrics, infoOpen: panel == .info,
+                    onLyrics: { toggle(.lyrics) }, onInfo: { toggle(.info) },
+                    onOutput: { outputMenu = true }, onSleep: { sleepMenu = true }
+                )
+                .padding(.top, 8)
             }
             .frame(maxWidth: wide ? 680 : .infinity)
         }
@@ -151,9 +158,12 @@ private struct NowPlayingContent: View {
                         .gesture(dismissGesture)
                     PlayerTitleRow(track: track)
                     PlayerScrubber()
-                    PlayerControlsRow().padding(.top, 4)
+                    PlayerControlsRow().padding(.top, 16)
                     // Le lecteur couvre la barre du bas : le volume est ici
                     VolumeControl(remote: player.output != nil, width: 220).padding(.top, 6)
+                    // Les panneaux ont leur barre à droite : ici, sortie audio et minuterie seules
+                    PlayerActionsRow(panels: false, onOutput: { outputMenu = true }, onSleep: { sleepMenu = true })
+                        .padding(.top, 10)
                 }
                 .frame(width: max(0, (width - 48 - 64) * 0.46))
                 VStack(spacing: 0) {
@@ -179,12 +189,15 @@ private struct NowPlayingContent: View {
         }
     }
 
+    /// Ouvre le panneau `p` à la place de la pochette, ou revient à la pochette s'il l'est déjà.
+    private func toggle(_ p: Panel) {
+        panel = panel == p ? .artwork : p
+    }
+
     private func topBar(_ track: Track) -> some View {
         PlayerTopBar(
             track: track,
             onClose: { dismiss() },
-            onOutput: { outputMenu = true },
-            onSleep: { sleepMenu = true },
             onMenu: { menuTrack = track }
         )
         .contentShape(.rect)

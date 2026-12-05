@@ -5,16 +5,17 @@ import SwiftUI
 /// Texte clair sur le fond sombre du lecteur.
 let onPlayer = Color.softWhite
 
-/// Bouton rond en verre liquide (fermer, menu, j'aime).
+/// Bouton rond en verre fumé (fermer, menu, j'aime) : le verre clair d'iOS 26, assombri pour rester
+/// discret sur les couleurs de la pochette.
 struct GlassCircle: View {
     var icon: String
     var label: String
-    var size: CGFloat = 42
+    var size: CGFloat = 40
     var iconSize: CGFloat = 19
     var tint: Color = onPlayer
     var action: () -> Void
 
-    init(_ icon: String, label: String, size: CGFloat = 42, iconSize: CGFloat = 19, tint: Color = onPlayer, action: @escaping () -> Void) {
+    init(_ icon: String, label: String, size: CGFloat = 40, iconSize: CGFloat = 19, tint: Color = onPlayer, action: @escaping () -> Void) {
         self.icon = icon
         self.label = label
         self.size = size
@@ -33,7 +34,7 @@ struct GlassCircle: View {
                 .contentShape(.circle)
         }
         .buttonStyle(.plain)
-        .glassEffect(.regular.interactive(), in: .circle)
+        .glassEffect(.clear.tint(.black.opacity(0.24)).interactive(), in: .circle)
         .accessibilityLabel(label)
     }
 }
