@@ -41,10 +41,12 @@ nonisolated final class ApiClient: Sendable {
         config.timeoutIntervalForRequest = 30
         config.requestCachePolicy = .reloadIgnoringLocalCacheData
         config.urlCache = nil
+        config.addDemoServer()
         session = URLSession(configuration: config)
         let bareConfig = URLSessionConfiguration.ephemeral
         bareConfig.timeoutIntervalForRequest = 8
         bareConfig.timeoutIntervalForResource = 20
+        bareConfig.addDemoServer()
         bare = URLSession(configuration: bareConfig)
         cache = DiskCache(dir: cacheDir.appendingPathComponent("api", isDirectory: true), limit: 50 << 20, trimEvery: 5 << 20)
         (signedOut, signedOutContinuation) = AsyncStream.makeStream(of: Void.self, bufferingPolicy: .bufferingNewest(1))

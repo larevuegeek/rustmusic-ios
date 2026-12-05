@@ -124,6 +124,19 @@ struct ServerStep: View {
             Spacer().frame(height: 14)
             InfoNote(text: String(localized: "QR code et code d'appairage se créent dans Réglages › Applications mobiles, sur l'interface web.", comment: "« Réglages › Applications mobiles » : menu de l'interface web de RustMusic Server, à traduire comme dans cette interface"))
                 .rise(4)
+
+            // Pas encore de serveur : une bibliothèque de démonstration, sans compte ni réseau
+            Spacer().frame(height: 22)
+            VStack(spacing: 8) {
+                Text("Pas encore de serveur ? Découvrez l'app avec une bibliothèque de démonstration.")
+                    .rmStyle(.bodySmall)
+                    .foregroundStyle(rm.secondary)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+                GhostButton(String(localized: "Essayer la démo"), icon: "play.circle", wide: true) { model.startDemo() }
+                    .disabled(model.busy)
+            }
+            .rise(5)
         }
         .onAppear { if address.isEmpty { address = store.current.serverUrl ?? "" } }
         .task {

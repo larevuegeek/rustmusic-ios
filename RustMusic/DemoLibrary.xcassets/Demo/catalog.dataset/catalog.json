@@ -1,0 +1,64 @@
+{
+  "version": 1,
+  "library": { "id": 1, "name": "Démo" },
+  "artists": [
+    { "id": "nebuleuse-douce", "name": "Nébuleuse Douce", "image": "artists/nebuleuse-douce.jpg", "similar": ["clara-vent", "orbitale-84"] },
+    { "id": "les-lampions", "name": "Les Lampions", "image": "artists/les-lampions.jpg", "similar": ["clara-vent", "nebuleuse-douce"] },
+    { "id": "orbitale-84", "name": "Orbitale 84", "image": "artists/orbitale-84.jpg", "similar": ["nebuleuse-douce", "les-lampions"] },
+    { "id": "clara-vent", "name": "Clara Vent", "image": "artists/clara-vent.jpg", "similar": ["les-lampions", "nebuleuse-douce"] }
+  ],
+  "albums": [
+    {
+      "id": "marees-lentes", "artist": "nebuleuse-douce", "title": "Marées lentes", "year": 2024, "genre": "Ambient",
+      "cover": "covers/marees-lentes.jpg", "style": "ambient", "added_days_ago": 2, "bits": 16, "rate": 44100,
+      "tracks": [["Première lueur", 128, 14], ["Courants froids", 142, 9], ["Sel et brume", 118, 11], ["Le phare endormi", 136, 6], ["Retour au large", 150, 4]]
+    },
+    {
+      "id": "aurores", "artist": "nebuleuse-douce", "title": "Aurores", "year": 2019, "genre": "Ambient",
+      "cover": "covers/aurores.jpg", "style": "ambient", "added_days_ago": 41, "bits": 16, "rate": 44100,
+      "tracks": [["Ciel de verre", 120, 0], ["Nord magnétique", 132, 1], ["Poussière d'étoiles", 124, 0], ["Silence blanc", 110, 0]]
+    },
+    {
+      "id": "cafe-du-matin", "artist": "les-lampions", "title": "Café du matin", "year": 2025, "genre": "Lo-fi",
+      "cover": "covers/cafe-du-matin.jpg", "style": "lofi", "added_days_ago": 1, "bits": 16, "rate": 44100,
+      "tracks": [["Tasse fumante", 96, 22], ["Croissant tiède", 88, 17], ["Journal plié", 102, 13], ["Rayon de soleil", 94, 19], ["Le chat sur le rebord", 90, 8], ["Dernière gorgée", 84, 5]]
+    },
+    {
+      "id": "pluie-sur-la-ville", "artist": "les-lampions", "title": "Pluie sur la ville", "year": 2023, "genre": "Lo-fi",
+      "cover": "covers/pluie-sur-la-ville.jpg", "style": "lofi", "added_days_ago": 9, "bits": 16, "rate": 44100,
+      "tracks": [["Gouttes sur la vitre", 98, 12], ["Parapluie jaune", 92, 7], ["Tram de 22 h", 104, 10], ["Flaques de néon", 96, 3], ["Il fait bon dedans", 100, 6]]
+    },
+    {
+      "id": "neons", "artist": "orbitale-84", "title": "Néons", "year": 2021, "genre": "Synthwave",
+      "cover": "covers/neons.jpg", "style": "synthwave", "added_days_ago": 5, "bits": 16, "rate": 44100,
+      "tracks": [["Autoroute de minuit", 132, 18], ["Cassette chromée", 120, 9], ["Palmiers électriques", 126, 12], ["Vitesse lumière", 118, 15], ["Coucher de soleil 16 bits", 140, 7]]
+    },
+    {
+      "id": "orbite-basse", "artist": "orbitale-84", "title": "Orbite basse", "year": 2016, "genre": "Électro",
+      "cover": "covers/orbite-basse.jpg", "style": "synthwave", "added_days_ago": 63, "bits": 16, "rate": 44100,
+      "tracks": [["Lancement", 116, 0], ["Apesanteur", 128, 2], ["Station Kepler", 122, 0], ["Rentrée atmosphérique", 134, 1]]
+    },
+    {
+      "id": "etudes-pour-un-dimanche", "artist": "clara-vent", "title": "Études pour un dimanche", "year": 2020, "genre": "Classique",
+      "cover": "covers/etudes-pour-un-dimanche.jpg", "style": "piano", "added_days_ago": 14, "bits": 24, "rate": 48000,
+      "tracks": [["Prélude en clair", 104, 9], ["Valse du jardin", 112, 6], ["Nocturne pour une lampe", 126, 11], ["Petite étude n° 3", 96, 4], ["Berceuse", 118, 8]]
+    }
+  ],
+  "playlists": [
+    {
+      "id": 1, "name": "Focus", "color": "#0ea5e9", "icon": "lucide:brain",
+      "tracks": ["marees-lentes/1", "etudes-pour-un-dimanche/1", "aurores/1", "marees-lentes/3", "etudes-pour-un-dimanche/3", "aurores/4", "marees-lentes/5"]
+    },
+    {
+      "id": 2, "name": "Night Drive", "color": "#d946ef", "icon": "lucide:car",
+      "tracks": ["neons/1", "orbite-basse/2", "neons/3", "neons/4", "orbite-basse/4", "neons/5"]
+    },
+    {
+      "id": 3, "name": "Dimanche matin", "color": "#f59e0b", "icon": "lucide:coffee",
+      "tracks": ["cafe-du-matin/1", "etudes-pour-un-dimanche/2", "cafe-du-matin/4", "pluie-sur-la-ville/5", "etudes-pour-un-dimanche/5", "cafe-du-matin/6"]
+    }
+  ],
+  "liked": ["cafe-du-matin/1", "cafe-du-matin/4", "neons/1", "neons/4", "marees-lentes/1", "etudes-pour-un-dimanche/3", "pluie-sur-la-ville/3", "aurores/2"],
+  "recent": ["cafe-du-matin/2", "neons/1", "marees-lentes/1", "etudes-pour-un-dimanche/3", "pluie-sur-la-ville/1", "cafe-du-matin/1"],
+  "pinned_artists": ["les-lampions"]
+}

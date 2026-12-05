@@ -214,6 +214,15 @@ final class OnboardingModel {
         }
     }
 
+    /// Le mode démo : le serveur intégré à l'app (`DemoServer`) répond à la place d'un vrai
+    /// serveur, avec une session factice. On en sort par « Se déconnecter », comme d'un serveur.
+    func startDemo() {
+        run { [self] in
+            useServer(DemoServer.url, name: String(localized: "Démo RustMusic", comment: "Mode démo : le nom du serveur de démonstration"))
+            try await handle(app.client.login(LoginRequest(login: "demo", password: "demo")).unwrap())
+        }
+    }
+
     /// `false` si le lien n'a pas été pris (une action est déjà en cours) : à reproposer plus tard.
     func handleURL(_ link: URL) -> Bool {
         if let pairing = PairingLink(link) { return pair(url: pairing.server, code: pairing.code) }

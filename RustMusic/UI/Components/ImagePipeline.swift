@@ -53,6 +53,7 @@ nonisolated final class ImagePipeline: @unchecked Sendable {
         config.urlCache = nil
         config.requestCachePolicy = .reloadIgnoringLocalCacheData
         config.httpMaximumConnectionsPerHost = 6
+        config.addDemoServer()
         session = URLSession(configuration: config)
         let caches = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
         disk = DiskCache(dir: caches.appendingPathComponent("covers", isDirectory: true),

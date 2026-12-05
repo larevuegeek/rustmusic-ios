@@ -34,4 +34,14 @@ struct LocalizationTests {
         #expect(!text.isEmpty)
         if language != "fr" { #expect(text != "Bibliothèque") }
     }
+
+    /// Les intitulés des mix arrivent en français du serveur : l'app les traduit par leur clé.
+    @Test func `les ingrédients des mix sont traduits par leur clé`() throws {
+        let fr = try bundle("fr")
+        let en = try bundle("en")
+        #expect(String(localized: "rule.field.track_number", bundle: fr) == "N° de piste")
+        #expect(String(localized: "rule.field.track_number", bundle: en) == "Track number")
+        #expect(String(localized: "rule.op.in_top_played", bundle: en) == "among the N most played")
+        #expect(SmartField(key: "inconnu", kind: "text", label: "Venu du serveur").displayLabel == "Venu du serveur")
+    }
 }

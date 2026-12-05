@@ -300,14 +300,14 @@ private struct IngredientRow: View {
         return VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 6) {
                 FieldMenu(groups: fieldGroups, selected: ing.field, onPick: onPickField) {
-                    MenuChip(text: field?.label ?? ing.field, accent: true)
+                    MenuChip(text: field?.displayLabel ?? ing.field, accent: true)
                 }
                 ChoiceMenu(
-                    field?.label ?? String(localized: "Condition", comment: "Menu de l'opérateur d'un ingrédient (contient, est, entre…)"), options: ops.map(\.label),
+                    field?.displayLabel ?? String(localized: "Condition", comment: "Menu de l'opérateur d'un ingrédient (contient, est, entre…)"), options: ops.map(\.displayLabel),
                     selected: ops.firstIndex { $0.key == ing.op } ?? 0,
                     onSelect: { onPickOp(ops[$0]) }
                 ) {
-                    MenuChip(text: op?.label ?? ing.op, accent: false)
+                    MenuChip(text: op?.displayLabel ?? ing.op, accent: false)
                 }
                 Spacer(minLength: 0)
                 if removable { RemoveButton(action: onRemove) }
@@ -337,7 +337,7 @@ private struct IngredientRow: View {
         if ["in_last", "not_in_last"].contains(ing.op) { return String(localized: "Nombre de jours") }
         if ing.op == "in_top_played" { return String(localized: "Nombre de titres", comment: "Champ de saisie : un nombre de titres") }
         if field?.kind == "date" { return String(localized: "AAAA-MM-JJ", comment: "Format de date attendu par le serveur (année-mois-jour) : seules les lettres se traduisent") }
-        return field?.label ?? String(localized: "Valeur", comment: "Champ de saisie de la valeur d'un ingrédient")
+        return field?.displayLabel ?? String(localized: "Valeur", comment: "Champ de saisie de la valeur d'un ingrédient")
     }
 }
 
@@ -353,7 +353,7 @@ private struct FieldMenu<MenuLabel: View>: View {
             ForEach(groups, id: \.title) { group in
                 Section(group.title) {
                     ForEach(group.fields, id: \.key) { f in
-                        Toggle(f.label, isOn: Binding(get: { f.key == selected }, set: { _ in onPick(f.key) }))
+                        Toggle(f.displayLabel, isOn: Binding(get: { f.key == selected }, set: { _ in onPick(f.key) }))
                     }
                 }
             }

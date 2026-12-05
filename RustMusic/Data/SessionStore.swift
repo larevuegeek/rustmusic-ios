@@ -227,6 +227,8 @@ final class SessionStore {
 
     func signOut() {
         update {
+            // Sortir de la démo : l'accueil ne doit pas reproposer son adresse factice
+            if $0.serverUrl == DemoServer.url { $0.serverUrl = nil; $0.serverName = nil }
             $0.accessToken = nil; $0.refreshToken = nil; $0.sessionId = nil; $0.profilId = nil; $0.libraryId = nil
         }
     }
