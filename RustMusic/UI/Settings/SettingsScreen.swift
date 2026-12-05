@@ -86,6 +86,21 @@ final class SerialWrites {
     }
 }
 
+/// La politique de confidentialité des apps (exigée par les stores), sur le site, dans la langue de
+/// l'app : le français à la racine, les autres langues sous leur code.
+let privacyPolicyURL: URL = {
+    let language = Bundle.main.preferredLocalizations.first.map { String($0.prefix(2)) } ?? "en"
+    let path = switch language {
+    case "fr": "privacy/apps"
+    case "es", "de", "it": "\(language)/privacy/apps"
+    default: "en/privacy/apps"
+    }
+    return URL(string: "https://rustmusic.dev/\(path)")!
+}()
+
+/// Le libellé du lien vers la politique de confidentialité.
+private let privacyPolicyLabel = String(localized: "Politique de confidentialité")
+
 /// « RustMusic pour iOS 0.1.0 ».
 private let versionLine = String(localized: "RustMusic pour iOS \(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "?")")
 
@@ -116,10 +131,19 @@ struct SettingsScreen: View {
                     Section {
                         EmptyView()
                     } footer: {
-                        Text(versionLine)
-                            .font(.rm(.mono, size: 11, weight: .medium, relativeTo: .caption2))
-                            .foregroundStyle(rm.tertiary)
-                            .frame(maxWidth: .infinity)
+                        VStack(spacing: 10) {
+                            Text(versionLine)
+                                .font(.rm(.mono, size: 11, weight: .medium, relativeTo: .caption2))
+                                .foregroundStyle(rm.tertiary)
+                            Link(destination: privacyPolicyURL) {
+                                Text(privacyPolicyLabel)
+                                    .rmStyle(.bodySmall)
+                                    .underline()
+                                    .foregroundStyle(rm.secondary)
+                                    .padding(.vertical, 6)
+                            }
+                        }
+                        .frame(maxWidth: .infinity)
                     }
                 }
                 .settingsList(rm)
@@ -234,6 +258,21 @@ private struct SettingsSidebarLayout: View {
                         }
                     }
                 }
+                Section {
+                    // Les règles de confidentialité : une rubrique comme les autres, qui ouvre le site
+                    Link(destination: privacyPolicyURL) {
+                        Label {
+                            Text(privacyPolicyLabel).rmStyle(.bodyLarge).foregroundStyle(rm.label)
+                        } icon: {
+                            Image(systemName: "hand.raised").foregroundStyle(rm.secondary)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(RowPressStyle())
+                    .listRowSeparator(.hidden)
+                }
+                .listRowBackground(Color.clear)
                 Section {
                     Button(action: onLogout) {
                         Label {

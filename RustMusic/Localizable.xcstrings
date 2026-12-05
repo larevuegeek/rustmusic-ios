@@ -14247,6 +14247,35 @@
         }
       }
     },
+    "Politique de confidentialité": {
+      "comment": "Lien vers la politique de confidentialité des apps, sur le site de RustMusic",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Privacy policy"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Política de privacidad"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Datenschutzerklärung"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Informativa sulla privacy"
+          }
+        }
+      }
+    },
     "Position dans le morceau": {
       "localizations": {
         "en": {
