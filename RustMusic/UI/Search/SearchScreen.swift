@@ -37,21 +37,23 @@ private struct SearchFailure {
 }
 
 /// L'onglet Rechercher (rôle `.search` de la barre d'onglets) : le champ de recherche natif ;
-/// sans recherche, les genres à parcourir ; sinon le meilleur résultat, puis artistes, albums et
+/// sans recherche, les recherches récentes puis les genres à parcourir ; sinon le meilleur résultat, puis artistes, albums et
 /// morceaux, ou un seul type avec les onglets de filtre.
 struct SearchScreen: View {
     @Environment(Repository.self) private var repository
     @Environment(Player.self) private var player
     @Environment(Navigator.self) private var nav
+    @Environment(SessionStore.self) private var store
 
-    @State private var query = ""
     @State private var filter = SearchFilter.all
     /// Les derniers résultats : ceux d'une saisie précédente restent affichés pendant que la
     /// nouvelle est cherchée.
     @State private var found: SearchFound?
     @State private var failure: SearchFailure?
     @State private var genres = Loader<[Genre]>()
+    @State private var history = SearchHistory()
 
+    @State private var query = ""
     private var trimmed: String { query.trimmingCharacters(in: .whitespacesAndNewlines) }
 
     var body: some View {
@@ -65,6 +67,10 @@ struct SearchScreen: View {
             content
         }
         .searchable(text: $query, prompt: "Artistes, albums, morceaux…")
+        // Une saisie validée au clavier entre dans l'historique
+        .onSubmit(of: .search) {
+            if trimmed.count >= 2 { remember(.query(trimmed)) }
+        }
         .load(genres) { Array(try await repository.genres().sortedByKey(by: >) { $0.totalTracks }.prefix(24)) }
         .task(id: trimmed) { await search(trimmed) }
     }
@@ -76,6 +82,19 @@ struct SearchScreen: View {
         let found = found
         let shown = found?.results.filter { filter.type == nil || $0.type == filter.type } ?? []
         if q.count < 2 {
+            let recent = history.entries(profil: profil)
+            if !recent.isEmpty {
+                SectionHeader(String(localized: "Recherches récentes"), action: String(localized: "Effacer", comment: "Vider l'historique des recherches")) {
+                    withAnimation(.snappy) { history.clear(profil: profil) }
+                }
+                ForEach(recent.prefix(8)) { entry in
+                    SearchHistoryRow(entry: entry) {
+                        pick(entry)
+                    } onRemove: {
+                        withAnimation(.snappy) { history.remove(entry, profil: profil) }
+                    }
+                }
+            }
             SectionHeader(String(localized: "Parcourir par genre"))
             LoadView(genres) { list in
                 GenreGrid(list) { nav.open(.genre(name: $0.name)) }
@@ -85,17 +104,17 @@ struct SearchScreen: View {
         } else if let found, !shown.isEmpty {
             if filter == .all {
                 let top = searchTopResult(shown, query: found.query)
-                SearchTopResult(result: top) { open(top, trackOf: found.trackOf) } onPlay: { play(top, trackOf: found.trackOf) }
+                SearchTopResult(result: top) { open(top, trackOf: found.trackOf) } onPlay: { remember(.result(top)); play(top, trackOf: found.trackOf) }
                 ForEach([("artist", SearchFilter.artists), ("album", .albums), ("track", .tracks)], id: \.0) { type, kind in
                     let group = shown.filter { $0.type == type && $0 != top }
                     if !group.isEmpty {
                         SectionHeader(kind.label)
-                        SearchResultItems(list: group, trackOf: found.trackOf) { open($0, trackOf: found.trackOf) }
+                        SearchResultItems(list: group, trackOf: found.trackOf, onPlayed: { remember(.result($0)) }) { open($0, trackOf: found.trackOf) }
                     }
                 }
             } else {
                 Color.clear.frame(height: 6)
-                SearchResultItems(list: shown, trackOf: found.trackOf) { open($0, trackOf: found.trackOf) }
+                SearchResultItems(list: shown, trackOf: found.trackOf, onPlayed: { remember(.result($0)) }) { open($0, trackOf: found.trackOf) }
             }
         } else if let found, found.query == q {
             // « Aucun résultat » seulement pour la saisie affichée, pas pendant qu'on la cherche
@@ -134,7 +153,26 @@ struct SearchScreen: View {
         }
     }
 
+    // MARK: Historique
+
+    private var profil: Int64? { store.scope.profilId }
+
+    private func remember(_ entry: SearchHistoryEntry) {
+        history.add(entry, profil: profil)
+    }
+
+    /// Une recherche récente touchée : la saisie est reprise, le résultat rouvert (et remonte).
+    private func pick(_ entry: SearchHistoryEntry) {
+        if let r = entry.result {
+            open(r, trackOf: [:])
+        } else if let q = entry.query {
+            query = q
+            remember(entry)
+        }
+    }
+
     private func open(_ r: SearchResult, trackOf: [String: Track]) {
+        remember(.result(r))
         let lib = r.libraryId
         switch r.type {
         case "album": if let lib { nav.open(.album(library: lib, id: r.id)) }
@@ -216,6 +254,8 @@ private func searchTopKicker(_ r: SearchResult) -> String {
 private struct SearchResultItems: View {
     var list: [SearchResult]
     var trackOf: [String: Track]
+    /// Un morceau lancé depuis sa ligne (pour l'historique).
+    var onPlayed: (SearchResult) -> Void
     var onOpen: (SearchResult) -> Void
     @Environment(Player.self) private var player
 
@@ -224,6 +264,7 @@ private struct SearchResultItems: View {
         ForEach(list, id: \.rowKey) { r in
             if r.type == "track", let track = r.path.flatMap({ trackOf[$0] }) {
                 TrackRow(track, divider: false, details: true) {
+                    onPlayed(r)
                     player.play(playable, startIndex: playable.firstIndex(of: track) ?? 0)
                 }
             } else {
@@ -303,5 +344,73 @@ private struct SearchResultRow: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(RowPressStyle())
+    }
+}
+
+/// Une recherche récente : le résultat ouvert (pochette ou portrait, nom, type) ou la saisie
+/// (loupe), et une croix pour la retirer.
+private struct SearchHistoryRow: View {
+    var entry: SearchHistoryEntry
+    var action: () -> Void
+    var onRemove: () -> Void
+    @Environment(\.palette) private var rm
+
+    var body: some View {
+        HStack(spacing: 0) {
+            Button(action: action) {
+                HStack(spacing: 14) {
+                    art.frame(width: 44, height: 44)
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(entry.result?.title ?? entry.query ?? "")
+                            .font(.rm(.text, size: 15, weight: .semibold, relativeTo: .body))
+                            .foregroundStyle(rm.label)
+                            .lineLimit(1)
+                        if let sub = subtitle {
+                            Text(sub).rmStyle(.bodySmall).foregroundStyle(rm.secondary).lineLimit(1)
+                        }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .padding(.leading, 20)
+                .padding(.vertical, 5)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(RowPressStyle())
+            Button(action: onRemove) {
+                Image(systemName: "xmark")
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(rm.secondary.opacity(0.8))
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(PressableStyle())
+            .padding(.trailing, 8)
+            .accessibilityLabel(String(localized: "Retirer de l'historique"))
+        }
+    }
+
+    @ViewBuilder private var art: some View {
+        if let r = entry.result {
+            if r.type == "artist" {
+                ArtistPortrait(r.thumbnailPath, name: r.title)
+            } else {
+                Artwork(r.thumbnailPath, seed: r.title, shape: .rounded(6), fallback: .icon(r.type == "album" ? Glyphs.album : "music.note"))
+            }
+        } else {
+            Circle()
+                .fill(rm.label.opacity(0.07))
+                .overlay(Image(systemName: "magnifyingglass").font(.system(size: 15, weight: .semibold)).foregroundStyle(rm.secondary))
+        }
+    }
+
+    /// Le type du résultat, suivi de son sous-titre (l'artiste) quand il en a un.
+    private var subtitle: String? {
+        guard let r = entry.result else { return nil }
+        let detail = r.subtitle.flatMap { $0.trimmingCharacters(in: .whitespaces).isEmpty ? nil : $0 }
+        switch r.type {
+        case "artist": return String(localized: "Artiste")
+        case "album": return detail.map { String(localized: "Album · \($0)", comment: "Recherche récente : un album, puis son artiste") } ?? String(localized: "Album")
+        default: return detail.map { String(localized: "Morceau · \($0)", comment: "Recherche récente : un morceau, puis son artiste") } ?? String(localized: "Morceau")
+        }
     }
 }

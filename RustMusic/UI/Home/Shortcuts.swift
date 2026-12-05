@@ -21,8 +21,10 @@ nonisolated struct Shortcut: Hashable, Sendable, Identifiable {
     var liked = false
     /// Couleur de l'étiquette du vinyle quand il n'y a pas de pochette (« #rrggbb »).
     var color: String?
-    /// Un titre écouté récemment : son chemin, pour l'égaliseur quand il joue.
+    /// Un titre écouté récemment : son chemin, pour le disque qui tourne quand il joue.
     var path: String?
+    /// Une playlist : son nombre de titres, en pastille après le sous-titre.
+    var count: Int?
     var target: ShortcutTarget
     var id: String { key }
 }
@@ -45,8 +47,8 @@ nonisolated func homeShortcuts(_ data: HomeData, profil: Int64, hidden: Set<Stri
     for p in data.playlists where p.pinned {
         let covers = playlistCovers(p, in: data.covers)
         list.append(Shortcut(
-            key: "playlist:\(p.id)", title: p.name, subtitle: String(localized: "Playlist · \(p.trackCount) titres", comment: "Sous-titre d'un raccourci de playlist : son nombre de titres"),
-            cover: p.cover, covers: covers.isEmpty ? nil : covers, color: p.color, target: .playlist(p.id)
+            key: "playlist:\(p.id)", title: p.name, subtitle: String(localized: "Playlist"),
+            cover: p.cover, covers: covers.isEmpty ? nil : covers, color: p.color, count: Int(p.trackCount), target: .playlist(p.id)
         ))
     }
     for (i, r) in data.recent.enumerated().dropFirst() {
@@ -63,8 +65,8 @@ nonisolated func homeShortcuts(_ data: HomeData, profil: Int64, hidden: Set<Stri
     )
 }
 
-/// Grille de 6 raccourcis sur deux colonnes : tuiles de verre, pochette arrondie posée dedans,
-/// titre et sous-titre. Sans pochette, un petit vinyle à l'étiquette colorée.
+/// Grille de 6 raccourcis sur deux colonnes : tuiles unies, pochette posée devant son vinyle,
+/// titre et sous-titre.
 /// Mode édition comme sur l'écran d'accueil de l'iPhone (appui long, puis « Modifier les
 /// raccourcis ») : les tuiles tremblent et une pastille « − » au coin supérieur droit masque la tuile.
 struct ShortcutGrid: View {
@@ -143,30 +145,28 @@ private struct ShortcutTile: View {
             Button {
                 if editing { withAnimation(.snappy) { editing = false } } else { onOpen(shortcut) }
             } label: {
+                let current = shortcut.path != nil && player.currentPath == shortcut.path
                 HStack(spacing: 0) {
-                    ShortcutArt(shortcut: shortcut)
+                    ShortcutArt(shortcut: shortcut, current: current, playing: current && player.isPlaying)
                     VStack(alignment: .leading, spacing: 1) {
                         Text(shortcut.title)
-                            .font(.rm(.text, size: 14, weight: .bold, relativeTo: .subheadline))
+                            .font(.rm(.text, size: 13.5, weight: .bold, relativeTo: .subheadline))
                             .foregroundStyle(rm.label)
-                            .lineLimit(1)
-                        Text(shortcut.subtitle)
-                            .font(.rm(.text, size: 12, weight: .medium, relativeTo: .footnote))
-                            .foregroundStyle(rm.secondary)
-                            .lineLimit(1)
+                            .lineLimit(2)
+                        HStack(spacing: 5) {
+                            Text(shortcut.subtitle)
+                                .font(.rm(.text, size: 12, weight: .medium, relativeTo: .footnote))
+                                .foregroundStyle(rm.secondary)
+                                .lineLimit(1)
+                            if let count = shortcut.count { CountBadge(count: count) }
+                        }
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.leading, 12)
-                    // Le titre en cours : l'égaliseur vert, comme sur le bureau
-                    if let path = shortcut.path, player.currentPath == path {
-                        NowPlayingBars(playing: player.isPlaying, color: rm.accent)
-                            .frame(width: 16, height: 18)
-                            .padding(.leading, 8)
-                    }
+                    .padding(.leading, 8)
                 }
                 .padding(.leading, 8)
-                .padding(.trailing, 12)
-                .frame(height: 64)
+                .padding(.trailing, 10)
+                .frame(minHeight: 64)
                 // La carte « En cours » du bureau : fond uni à peine éclairci, liseré fin
                 .background(rm.isDark ? Color.white.opacity(0.045) : Color.white, in: shape)
                 .overlay(shape.strokeBorder(rm.isDark ? Color.white.opacity(0.07) : Color.black.opacity(0.05), lineWidth: 1))
@@ -182,7 +182,7 @@ private struct ShortcutTile: View {
                     Button("Masquer", systemImage: "eye.slash", role: .destructive) { onHide(shortcut) }
                 }
             }
-            .accessibilityLabel(Text(verbatim: "\(shortcut.title), \(shortcut.subtitle)"))
+            .accessibilityLabel(Text(verbatim: [shortcut.title, shortcut.subtitle, shortcut.count.map { String(localized: "\($0) titres") }].compactMap { $0 }.joined(separator: ", ")))
             .accessibilityAction(named: "Modifier les raccourcis") { withAnimation(.snappy) { editing = true } }
             .padding(.top, 7)
             .padding(.trailing, 7)
@@ -220,37 +220,64 @@ private struct Wobble: ViewModifier {
     }
 }
 
-/// Pochette aux coins discrets, cerclée d'un filet clair ; cœur sur l'accent pour les titres
-/// aimés ; petit vinyle pour ce qui n'a pas de pochette.
+/// La pochette posée devant son vinyle, qui dépasse à droite (l'étiquette reprend la pochette) ;
+/// pour le titre en cours, le disque sort davantage et tourne pendant la lecture. Cœur sur
+/// l'accent pour les titres aimés ; sans pochette, une pochette et une étiquette à la couleur.
 private struct ShortcutArt: View {
     var shortcut: Shortcut
+    var current: Bool
+    var playing: Bool
     @Environment(\.palette) private var rm
+
+    private var tint: Color {
+        shortcut.liked ? rm.accent : Color(hexString: shortcut.color) ?? .hsv(hueOf(shortcut.title), 0.55, 0.62)
+    }
 
     var body: some View {
         let art = RoundedRectangle(cornerRadius: 6, style: .continuous)
-        Group {
-            if shortcut.liked {
-                ZStack {
-                    LinearGradient(colors: [rm.accent.lerp(.white, 0.15), rm.accent.lerp(.black, 0.45)], startPoint: .topLeading, endPoint: .bottomTrailing)
-                    Image(systemName: Glyphs.liked)
-                        .font(.system(size: 20, weight: .semibold))
-                        .foregroundStyle(.white)
-                }
+        ZStack(alignment: .leading) {
+            SpinningDisc(spinning: playing, secondsPerTurn: 4) {
+                VinylDisc(size: 44, labelFraction: 0.38, hole: 3) { label }
+            }
+            .offset(x: current ? 28 : 19)
+            .animation(.spring(response: 0.9, dampingFraction: 0.8), value: current)
+            .accessibilityHidden(true)
+            sleeve
+                .frame(width: 48, height: 48)
                 .clipShape(art)
+                .overlay(art.strokeBorder(.white.opacity(0.06), lineWidth: 1))
                 .coverShadow(radius: 6)
-            } else if let covers = shortcut.covers {
-                Mosaic(covers, seed: shortcut.title, shape: .rounded(6)).coverShadow(radius: 6)
-            } else if let cover = shortcut.cover {
-                Artwork(cover, seed: shortcut.title, shape: .rounded(6)).coverShadow(radius: 6)
-            } else {
-                VinylDisc(size: 48, color: Color(hexString: shortcut.color) ?? .hsv(hueOf(shortcut.title), 0.55, 0.62), labelFraction: 0.40, hole: 3)
+        }
+        .frame(width: 64, alignment: .leading)
+    }
+
+    @ViewBuilder private var sleeve: some View {
+        if shortcut.liked {
+            ZStack {
+                LinearGradient(colors: [rm.accent.lerp(.white, 0.15), rm.accent.lerp(.black, 0.45)], startPoint: .topLeading, endPoint: .bottomTrailing)
+                Image(systemName: Glyphs.liked)
+                    .font(.system(size: 20, weight: .semibold))
+                    .foregroundStyle(.white)
+            }
+        } else if let covers = shortcut.covers {
+            Mosaic(covers, seed: shortcut.title, shape: .square)
+        } else if let cover = shortcut.cover {
+            Artwork(cover, seed: shortcut.title, shape: .square)
+        } else {
+            ZStack {
+                Rectangle().fill(vinylLabel(tint, darken: 0.5))
+                Image(systemName: "music.note")
+                    .font(.system(size: 18, weight: .semibold))
+                    .foregroundStyle(.white.opacity(0.85))
             }
         }
-        .frame(width: 48, height: 48)
-        .overlay {
-            if !(shortcut.cover == nil && shortcut.covers == nil && !shortcut.liked) {
-                art.strokeBorder(.white.opacity(0.06), lineWidth: 1)
-            }
+    }
+
+    @ViewBuilder private var label: some View {
+        if let cover = shortcut.covers?.first ?? shortcut.cover, !shortcut.liked {
+            Artwork(cover, seed: shortcut.title, shape: .square)
+        } else {
+            VinylColorLabel(color: tint)
         }
     }
 }

@@ -109,7 +109,9 @@ struct GenreGrid: View {
 /// fois cette largeur avec le disque.
 struct PlaylistSleeve: View {
     var name: String
-    var subtitle: String
+    var subtitle: String?
+    /// Le nombre de titres, en pastille après le nom.
+    var count: Int?
     var color: Color
     var covers: [String]
     var sleeve: CGFloat = 132
@@ -117,11 +119,12 @@ struct PlaylistSleeve: View {
     var action: () -> Void
 
     init(
-        _ name: String, subtitle: String, color: Color, covers: [String], sleeve: CGFloat = 132,
+        _ name: String, subtitle: String?, count: Int? = nil, color: Color, covers: [String], sleeve: CGFloat = 132,
         icon: String = "music.note.list", action: @escaping () -> Void
     ) {
         self.name = name
         self.subtitle = subtitle
+        self.count = count
         self.color = color
         self.covers = covers
         self.sleeve = sleeve
@@ -131,10 +134,10 @@ struct PlaylistSleeve: View {
 
     var body: some View {
         Button(action: action) {
-            SleeveBody(name: name, subtitle: subtitle, color: color, covers: covers, sleeve: sleeve, icon: icon)
+            SleeveBody(name: name, subtitle: subtitle, count: count, color: color, covers: covers, sleeve: sleeve, icon: icon)
         }
         .buttonStyle(SleevePressStyle())
-        .accessibilityLabel("\(name), \(subtitle)")
+        .accessibilityLabel([name, subtitle, count.map { String(localized: "\($0) titres") }].compactMap { $0 }.joined(separator: ", "))
     }
 }
 
@@ -151,7 +154,8 @@ extension EnvironmentValues {
 
 private struct SleeveBody: View {
     var name: String
-    var subtitle: String
+    var subtitle: String?
+    var count: Int?
     var color: Color
     var covers: [String]
     var sleeve: CGFloat
@@ -192,18 +196,42 @@ private struct SleeveBody: View {
                 .coverShadow(radius: 14)
             }
             .frame(width: sleeve * 1.45, height: sleeve, alignment: .leading)
-            Text(name)
-                .rmStyle(.titleSmall)
-                .foregroundStyle(rm.label)
-                .lineLimit(1)
-                .frame(width: sleeve, alignment: .leading)
-                .padding(.top, 10)
-            Text(subtitle)
-                .rmStyle(.bodySmall)
-                .foregroundStyle(rm.secondary)
-                .lineLimit(1)
+            HStack(spacing: 6) {
+                Text(name)
+                    .rmStyle(.titleSmall)
+                    .foregroundStyle(rm.label)
+                    .lineLimit(1)
+                if let count { CountBadge(count: count) }
+            }
+            .frame(width: sleeve, alignment: .leading)
+            .padding(.top, 10)
+            if let subtitle {
+                Text(subtitle)
+                    .rmStyle(.bodySmall)
+                    .foregroundStyle(rm.secondary)
+                    .lineLimit(1)
+            }
         }
         .frame(width: sleeve * 1.45, alignment: .leading)
         .contentShape(Rectangle())
+    }
+}
+
+/// Le nombre de titres en petite pastille grise, discrète, après un nom ou un sous-titre.
+struct CountBadge: View {
+    var count: Int
+    @Environment(\.palette) private var rm
+
+    var body: some View {
+        Text(count, format: .number)
+            .font(.system(size: 10, weight: .bold, design: .rounded))
+            .monospacedDigit()
+            .foregroundStyle(rm.secondary)
+            .padding(.horizontal, 5)
+            .padding(.vertical, 1)
+            .background(rm.label.opacity(0.07), in: .capsule)
+            .overlay(Capsule().strokeBorder(rm.label.opacity(0.1), lineWidth: 1))
+            .fixedSize()
+            .accessibilityHidden(true)
     }
 }

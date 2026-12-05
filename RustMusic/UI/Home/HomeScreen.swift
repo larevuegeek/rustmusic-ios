@@ -260,6 +260,12 @@ private struct HomeContent: View {
                 }
                 if !shortcuts.isEmpty { grid(columns: nil).padding(.leading, 20) }
             }
+            if !data.playlists.isEmpty && !editing {
+                AllPlaylistsLink { nav.open(.playlists) }
+                    .padding(.leading, 20)
+                    .padding(.top, 6)
+                    .transition(.opacity)
+            }
         }
         .animation(.snappy, value: editing)
         .animation(.snappy, value: shortcuts)
@@ -293,7 +299,7 @@ private struct HomeContent: View {
                 LazyHStack(alignment: .top, spacing: 16) {
                     ForEach(data.playlists) { p in
                         PlaylistSleeve(
-                            p.name, subtitle: p.isSmart ? String(localized: "Playlist intelligente") : String(localized: "\(p.trackCount) titres"),
+                            p.name, subtitle: p.isSmart ? String(localized: "Playlist intelligente") : nil, count: p.isSmart ? nil : Int(p.trackCount),
                             color: Color(hexString: p.color) ?? rm.accent,
                             covers: playlistCovers(p, in: data.covers)
                         ) { nav.open(.playlist(id: p.id)) }
@@ -364,5 +370,30 @@ private struct HomeGenreGrid: View {
         GridRows(genres, columns: columns, spacing: 12, insets: EdgeInsets(top: 6, leading: 20, bottom: 6, trailing: 20)) { g in
             GenreTile(g.name, subtitle: String(localized: "\(g.tracks) titres"), covers: covers[g.name] ?? []) { onOpen(g.name) }
         }
+    }
+}
+
+/// « Toutes les playlists › » sous les raccourcis : une capsule discrète.
+private struct AllPlaylistsLink: View {
+    var action: () -> Void
+    @Environment(\.palette) private var rm
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 6) {
+                Image(systemName: "music.note.list")
+                    .font(.system(size: 13, weight: .semibold))
+                Text("Toutes les playlists")
+                    .font(.rm(.text, size: 14, weight: .semibold, relativeTo: .subheadline))
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 11, weight: .bold))
+            }
+            .foregroundStyle(rm.label.opacity(0.72))
+            .padding(.horizontal, 12)
+            .padding(.vertical, 7)
+            .background(rm.label.opacity(0.06), in: .capsule)
+            .contentShape(.capsule)
+        }
+        .buttonStyle(PressableStyle())
     }
 }

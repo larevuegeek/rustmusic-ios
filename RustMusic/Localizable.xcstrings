@@ -2322,6 +2322,35 @@
         }
       }
     },
+    "Album · %@": {
+      "comment": "Recherche récente : un album, puis son artiste",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Album · %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Álbum · %@"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Album · %@"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Album · %@"
+          }
+        }
+      }
+    },
     "ALÉATOIRE": {
       "comment": "Étiquette en capitales du mix « Au hasard »",
       "localizations": {
@@ -8063,6 +8092,35 @@
         }
       }
     },
+    "Effacer": {
+      "comment": "Vider l'historique des recherches",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clear"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Borrar"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Löschen"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cancella"
+          }
+        }
+      }
+    },
     "Emplacement": {
       "comment": "Fiche du morceau : groupe du fichier et du dossier",
       "localizations": {
@@ -12177,6 +12235,35 @@
         }
       }
     },
+    "Morceau · %@": {
+      "comment": "Recherche récente : un morceau, puis son artiste",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Track · %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Canción · %@"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Titel · %@"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brano · %@"
+          }
+        }
+      }
+    },
     "Morceaux": {
       "comment": "Onglet de la page d'un genre",
       "localizations": {
@@ -13996,89 +14083,6 @@
         }
       }
     },
-    "Playlist · %lld titres": {
-      "comment": "Sous-titre d'un raccourci de playlist : son nombre de titres",
-      "localizations": {
-        "fr": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Playlist · %lld titre"
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Playlist · %lld titres"
-                }
-              }
-            }
-          }
-        },
-        "en": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Playlist · %lld track"
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Playlist · %lld tracks"
-                }
-              }
-            }
-          }
-        },
-        "es": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Playlist · %lld canción"
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Playlist · %lld canciones"
-                }
-              }
-            }
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Playlist · %lld Titel"
-          }
-        },
-        "it": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Playlist · %lld brano"
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Playlist · %lld brani"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "Playlists": {
       "localizations": {
         "en": {
@@ -14905,6 +14909,34 @@
         }
       }
     },
+    "Recherches récentes": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recent searches"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Búsquedas recientes"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Letzte Suchen"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ricerche recenti"
+          }
+        }
+      }
+    },
     "Recherche…": {
       "localizations": {
         "en": {
@@ -15354,6 +15386,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Rimuovi dalla Home"
+          }
+        }
+      }
+    },
+    "Retirer de l'historique": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove from history"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quitar del historial"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aus dem Verlauf entfernen"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rimuovi dalla cronologia"
           }
         }
       }
@@ -18346,6 +18406,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tutta la tua libreria, mescolata"
+          }
+        }
+      }
+    },
+    "Toutes les playlists": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All playlists"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Todas las playlists"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle Playlists"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tutte le playlist"
           }
         }
       }

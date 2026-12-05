@@ -10,6 +10,8 @@ struct MainScaffold: View {
     @Environment(Reachability.self) private var reach
     @Environment(\.palette) private var rm
     @State private var nav = Navigator()
+    /// Clavier ouvert : le mini-lecteur s'efface, sinon il recouvre le champ de recherche.
+    @State private var keyboardUp = false
     @Namespace private var playerZoom
 
     private var tabs: [AppTab] { AppTab.from(store.session.bottomTabs) }
@@ -26,16 +28,20 @@ struct MainScaffold: View {
                     // Le mini-lecteur flotte au-dessus de la barre d'onglets, dans chaque onglet ;
                     // seul celui de l'onglet ouvert sert de départ au zoom du lecteur
                     .safeAreaBar(edge: .bottom) {
-                        MiniPlayer { nav.playerOpen = true }
-                            .matchedTransitionSource(id: tab == nav.tab ? "player" : "player-\(tab.rawValue)", in: playerZoom)
-                            // Aligné sur les bords de la barre d'onglets de l'iPhone
-                            .padding(.horizontal, 21)
-                            .padding(.bottom, 8)
-                            .animation(.spring(duration: 0.35), value: player.current == nil)
+                        if !keyboardUp {
+                            MiniPlayer { nav.playerOpen = true }
+                                .matchedTransitionSource(id: tab == nav.tab ? "player" : "player-\(tab.rawValue)", in: playerZoom)
+                                // Aligné sur les bords de la barre d'onglets de l'iPhone
+                                .padding(.horizontal, 21)
+                                .padding(.bottom, 8)
+                                .animation(.spring(duration: 0.35), value: player.current == nil)
+                                .transition(.opacity)
+                        }
                     }
                 }
             }
         }
+        .modifier(SearchTabActivation())
         .fullScreenCover(isPresented: $nav.playerOpen) {
             NowPlayingScreen()
                 .navigationTransition(.zoom(sourceID: "player", in: playerZoom))
@@ -44,6 +50,12 @@ struct MainScaffold: View {
         .sheet(item: $nav.menuTrack) { track in
             TrackMenuSheet(track: track, onRemove: nav.menuRemove)
                 .environment(nav)
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in
+            withAnimation(.easeOut(duration: 0.2)) { keyboardUp = true }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in
+            withAnimation(.easeOut(duration: 0.2)) { keyboardUp = false }
         }
         .overlay(alignment: .top) { ReachBanner() }
         .overlay(alignment: .bottom) { ToastHost(toast: $nav.toast) }
@@ -175,5 +187,18 @@ struct ToastHost: View {
             }
         }
         .animation(.spring(duration: 0.35), value: toast)
+    }
+}
+
+/// iOS 27 laisse l'onglet Rechercher dans la barre avec les autres et range le champ en haut,
+/// caché tant qu'on ne tire pas la page : ouvrir l'onglet active donc le champ, qui vient en bas
+/// comme sur iOS 26. Sur iOS 26, le champ est déjà là quand l'onglet est ouvert : rien ne change.
+private struct SearchTabActivation: ViewModifier {
+    func body(content: Content) -> some View {
+        if #available(iOS 27, *) {
+            content.tabViewSearchActivation(.searchTabSelection)
+        } else {
+            content
+        }
     }
 }
