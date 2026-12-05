@@ -155,6 +155,8 @@ struct ToastHost: View {
                 Text(toast.message)
                     .rmStyle(.bodyMedium)
                     .multilineTextAlignment(.center)
+                    // Sur iPad, un bandeau, pas une barre d'un bord à l'autre
+                    .frame(maxWidth: 520)
                     .padding(.horizontal, 16)
                     .padding(.vertical, 12)
                     .glassEffect(.regular, in: .rect(cornerRadius: 16))

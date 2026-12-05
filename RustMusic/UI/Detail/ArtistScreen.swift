@@ -75,7 +75,7 @@ struct ArtistScreen: View {
 
     var body: some View {
         let artist = loader.value
-        DetailScaffold(artist?.page.artist.name ?? "", overImage: true, collapseAfter: 290) {
+        DetailScaffold(artist?.page.artist.name ?? "", overImage: true, collapseAfter: 290, wideCollapseAfter: 120) {
             DetailLoadView(loader) { a in
                 ArtistContent(artist: a, library: library, portrait: portrait, showAll: $showAll, shelf: $shelf, allAlbums: $allAlbums)
             }

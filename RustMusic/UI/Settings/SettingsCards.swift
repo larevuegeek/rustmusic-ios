@@ -109,9 +109,9 @@ struct AppearanceSection: View {
             }
             .pickerStyle(.menu)
 
-            // Onglets du bas : leur choix et leur ordre, sur un écran à part
+            // Onglets du bas : leur choix et leur ordre, sur un écran à part. Sur iPad, la barre est en haut
             NavigationLink(value: Route.tabsSettings) {
-                SettingRow(String(localized: "Onglets du bas"), subtitle: AppTab.from(session.bottomTabs).map(\.label).joined(separator: " · "), icon: nil, subtitleLines: 1)
+                SettingRow(UIDevice.current.userInterfaceIdiom == .pad ? String(localized: "Onglets") : String(localized: "Onglets du bas"), subtitle: AppTab.from(session.bottomTabs).map(\.label).joined(separator: " · "), icon: nil, subtitleLines: 1)
             }
 
             // Raccourcis masqués de l'accueil (par appui long), pour ce profil

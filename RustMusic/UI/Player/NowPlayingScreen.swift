@@ -73,7 +73,7 @@ private struct NowPlayingContent: View {
                     if twoColumns {
                         wideLayout(track, width: geo.size.width)
                     } else {
-                        phoneLayout(track)
+                        phoneLayout(track, wide: geo.size.width >= wideMinWidth)
                     }
                 }
                 .frame(width: geo.size.width, height: geo.size.height)
@@ -93,42 +93,47 @@ private struct NowPlayingContent: View {
 
     // MARK: Mises en page
 
-    private func phoneLayout(_ track: Track) -> some View {
+    /// `wide` : une tablette à la verticale. La barre du haut garde toute la largeur ; le reste
+    /// (pochette, panneaux, contrôles) tient dans une colonne centrée, à la largeur des réglages.
+    private func phoneLayout(_ track: Track, wide: Bool) -> some View {
         VStack(spacing: 0) {
             topBar(track)
-            ZStack {
-                switch panel {
-                case .artwork:
-                    VStack(spacing: 0) {
-                        BigArtwork(track: track, colors: colors)
-                            .frame(maxWidth: .infinity, maxHeight: .infinity)
-                            .contentShape(.rect)
-                            .gesture(dismissGesture)
-                        PlayerTitleRow(track: track)
+            VStack(spacing: 0) {
+                ZStack {
+                    switch panel {
+                    case .artwork:
+                        VStack(spacing: 0) {
+                            BigArtwork(track: track, colors: colors)
+                                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                                .contentShape(.rect)
+                                .gesture(dismissGesture)
+                            PlayerTitleRow(track: track)
+                        }
+                        .transition(.opacity)
+                    default:
+                        VStack(spacing: 0) {
+                            CompactHeader(track: track)
+                                .contentShape(.rect)
+                                .gesture(dismissGesture)
+                            panelView(panel, track: track)
+                        }
+                        .transition(.opacity)
                     }
-                    .transition(.opacity)
-                default:
-                    VStack(spacing: 0) {
-                        CompactHeader(track: track)
-                            .contentShape(.rect)
-                            .gesture(dismissGesture)
-                        panelView(panel, track: track)
-                    }
-                    .transition(.opacity)
                 }
-            }
-            .frame(maxHeight: .infinity)
-            .animation(.easeInOut(duration: 0.25), value: panel)
+                .frame(maxHeight: .infinity)
+                .animation(.easeInOut(duration: 0.25), value: panel)
 
-            PlayerScrubber()
-            PlayerControlsRow().padding(.top, 4)
-            // Sur un appareil du réseau, les touches de l'iPhone n'y changent rien : sa réglette ici
-            if player.output != nil {
-                VolumeControl(remote: true, width: 220).padding(.top, 6)
+                PlayerScrubber()
+                PlayerControlsRow().padding(.top, 4)
+                // Sur un appareil du réseau, les touches de l'iPhone n'y changent rien : sa réglette ici
+                if player.output != nil {
+                    VolumeControl(remote: true, width: 220).padding(.top, 6)
+                }
+                PanelBar(panel: panel) { p in panel = panel == p ? .artwork : p }
+                    .padding(.top, 16)
+                    .padding(.bottom, 8)
             }
-            PanelBar(panel: panel) { p in panel = panel == p ? .artwork : p }
-                .padding(.top, 16)
-                .padding(.bottom, 8)
+            .frame(maxWidth: wide ? 680 : .infinity)
         }
         .padding(.horizontal, 24)
     }

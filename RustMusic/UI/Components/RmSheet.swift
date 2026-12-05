@@ -26,6 +26,10 @@ struct RmSheet<Content: View>: View {
                 .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
         }
         .scrollBounceBehavior(.basedOnSize)
+        // iPad : la feuille devient une fenêtre centrée, qui ignore les crans de hauteur ; elle
+        // prend alors la hauteur de son contenu (la largeur d'un formulaire)
+        .frame(idealHeight: height + 24)
+        .presentationSizing(.form.fitted(horizontal: false, vertical: true))
         .presentationDetents([.height(height + 24)])
         .presentationDragIndicator(.visible)
         .presentationContentInteraction(.scrolls)

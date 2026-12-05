@@ -65,7 +65,7 @@ struct AlbumScreen: View {
 
     var body: some View {
         let page = loader.value
-        DetailScaffold(page?.album.title ?? "", overImage: true, collapseAfter: 340) {
+        DetailScaffold(page?.album.title ?? "", overImage: true, collapseAfter: 340, wideCollapseAfter: 120) {
             DetailLoadView(loader) { page in AlbumContent(page: page) }
         }
         .detailTopActions(likeAll: page.map(likeAll), onMore: page == nil ? nil : { menu = true })

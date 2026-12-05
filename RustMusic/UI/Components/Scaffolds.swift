@@ -90,21 +90,26 @@ struct DetailScaffold<Content: View>: View {
     var title: String
     var overImage = false
     var collapseAfter: CGFloat = 150
+    /// Le même seuil en large (iPad), pour un en-tête en affiche ; sinon `collapseAfter`.
+    var wideCollapseAfter: CGFloat?
     var maxContentWidth: CGFloat?
     @ViewBuilder var content: Content
 
     @Environment(\.palette) private var rm
-    @Environment(\.isWide) private var wide
     @State private var collapsed = false
+    /// Largeur de l'écran : en large (iPad), l'en-tête est une affiche, bien moins haute.
+    @State private var width: CGFloat = 0
 
     init(
-        _ title: String, overImage: Bool = false, collapseAfter: CGFloat = 150, maxContentWidth: CGFloat? = nil,
+        _ title: String, overImage: Bool = false, collapseAfter: CGFloat = 150, wideCollapseAfter: CGFloat? = nil,
+        maxContentWidth: CGFloat? = nil,
         @ViewBuilder content: () -> Content
     ) {
         NavigationBarFonts.install()
         self.title = title
         self.overImage = overImage
         self.collapseAfter = collapseAfter
+        self.wideCollapseAfter = wideCollapseAfter
         self.maxContentWidth = maxContentWidth
         self.content = content()
     }
@@ -117,13 +122,16 @@ struct DetailScaffold<Content: View>: View {
         }
         .contentMargins(.bottom, 24, for: .scrollContent)
         .modifier(OverImage(enabled: overImage, collapsed: collapsed))
-        // La barre se pose dès que l'en-tête est presque sorti, sans attendre qu'il ait disparu
-        .onScrollGeometryChange(for: Bool.self) { geo in
-            geo.contentOffset.y + geo.contentInsets.top > collapseAfter
+        // La barre se pose dès que l'en-tête est presque sorti, sans attendre qu'il ait disparu.
+        // En large, l'affiche est moins haute que l'en-tête du téléphone : son grand titre passe
+        // sous la barre bien plus tôt
+        .onScrollGeometryChange(for: Bool.self) { [threshold = width >= wideMinWidth ? wideCollapseAfter ?? collapseAfter : collapseAfter] geo in
+            geo.contentOffset.y + geo.contentInsets.top > threshold
         } action: { _, now in
             withAnimation(.easeOut(duration: 0.2)) { collapsed = now }
         }
         .measuresContentWidth()
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
         .background(rm.background.ignoresSafeArea())
         .modifier(DetailBarMeasure(enabled: overImage))
         .navigationTitle(title)

@@ -13,6 +13,7 @@ struct TabsSettingsScreen: View {
     @State private var preview: AppTab?
 
     private var order: [AppTab] { AppTab.from(store.session.bottomTabs) }
+    private var isPad: Bool { UIDevice.current.userInterfaceIdiom == .pad }
 
     var body: some View {
         let order = order
@@ -21,16 +22,19 @@ struct TabsSettingsScreen: View {
         List {
             Section {
                 VStack(alignment: .leading, spacing: 6) {
-                    GroupLabel(String(localized: "Barre du bas", comment: "La barre d'onglets en bas de l'écran"))
+                    GroupLabel(isPad ? String(localized: "Onglets") : String(localized: "Barre du bas", comment: "La barre d'onglets en bas de l'écran"))
                     Text("Jusqu'à \(AppTab.max) onglets. Maintenez une ligne pour changer l'ordre.")
                         .rmStyle(.bodyMedium)
                         .foregroundStyle(rm.secondary)
-                    // Aperçu : la barre, avec la pastille qu'on peut promener
-                    TabBarPreview(tabs: order, selected: Binding(
-                        get: { preview.flatMap { order.contains($0) ? $0 : nil } ?? order.dropFirst().first ?? .home },
-                        set: { preview = $0 }
-                    ))
-                    .padding(.top, 16)
+                    // Aperçu : la barre, avec la pastille qu'on peut promener. Pas sur iPad, dont la
+                    // barre (en haut, sans icônes) ne ressemble pas à celle de l'iPhone
+                    if !isPad {
+                        TabBarPreview(tabs: order, selected: Binding(
+                            get: { preview.flatMap { order.contains($0) ? $0 : nil } ?? order.dropFirst().first ?? .home },
+                            set: { preview = $0 }
+                        ))
+                        .padding(.top, 16)
+                    }
                 }
                 .listRowBackground(Color.clear)
                 .listRowInsets(EdgeInsets(top: 0, leading: 4, bottom: 0, trailing: 4))

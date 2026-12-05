@@ -121,8 +121,10 @@ struct BlurredCardButton: View {
         Button(action: action) {
             HStack(spacing: 6) {
                 Image(systemName: "play.fill").font(.system(size: 17, weight: .semibold))
-                Text(text).rmStyle(.labelLarge)
+                Text(text).rmStyle(.labelLarge).lineLimit(1)
             }
+            // Jamais coupé : la barre de progression voisine cède la place (reprise des grands écrans)
+            .fixedSize()
             .foregroundStyle(rm.onAccent)
             .padding(.leading, 14)
             .padding(.trailing, 20)

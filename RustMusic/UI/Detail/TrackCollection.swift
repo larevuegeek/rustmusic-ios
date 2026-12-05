@@ -96,7 +96,7 @@ struct TrackCollection<Art: View>: View {
     }
 
     var body: some View {
-        DetailScaffold(title, overImage: true, collapseAfter: 330) {
+        DetailScaffold(title, overImage: true, collapseAfter: 330, wideCollapseAfter: 120) {
             TrackCollectionContent(collection: self, sort: $sort)
         }
     }
